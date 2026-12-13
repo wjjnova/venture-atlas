@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),E=require('./dist/engine'),directory=
 const validate=eval('(()=>{'+app.slice(app.indexOf('const knownIds'),app.indexOf('let pending;',app.indexOf('const knownIds')))+';return valid})()');
 let count=0;
 for(const preset of Object.keys(E.presets)){
- const history=E.run({...E.initial(),p:E.settings(preset)},20);
+ const history=E.run({...E.initial(),p:E.settings(preset)},5);
  assert(validate(JSON.parse(JSON.stringify({metric:'index',span:10,history,ids:history[0].companies.slice(0,11).map(c=>c.id)}))),preset);
  for(const [i,v] of history.entries()){
   const b=E.contracts(v);count+=b.rows.length;

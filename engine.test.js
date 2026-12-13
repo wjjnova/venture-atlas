@@ -7,10 +7,10 @@ assert.equal(w0.companies.filter(c=>E.ndx.has(c.ticker)).length,100);
 let count=0;
 for(const p of [...Object.keys(E.presets).map(E.settings),...Array.from({length:128},(_,n)=>Object.fromEntries(Object.keys(E.params).map((k,i)=>[k,((n*639)%2048)&(1<<i)?(k==='cost'?80:100):0])))]){
  let start={...E.initial(),p},copy=JSON.stringify(start);
- let years=E.run(start,20);
+ let years=E.run(start,5);
  assert.equal(JSON.stringify(start),copy);
- assert.deepEqual(E.run(start,20),years);
- for(let i=1;i<=20;i++){
+ assert.deepEqual(E.run(start,5),years);
+ for(let i=1;i<=5;i++){
   let w=years[i],before=years[i-1];assert.equal(w.year,E.start+i);
   for(let k of ['ai','local','cost','adopt'])assert(w[k]>=0&&w[k]<=1);
   for(let [k] of w.events)kinds.add(k);
@@ -39,9 +39,17 @@ for(const p of [...Object.keys(E.presets).map(E.settings),...Array.from({length:
  }
 }
 console.log('PASS',count,'company-years: reproducibility, immutability, bounds, ranks, exit, revenue, attribution');
+// Within five years these rare events require explicit stress fixtures.
+for(const seed of [0,1,5]){
+ const stressed=E.world11();
+ Object.assign(stressed,{seed,unrest:98,white:45,blue:45});
+ stressed.p.action=100;stressed.p.reg=100;
+ for(const c of stressed.companies.slice(-25))c.cash=-1000;
+ for(const frame of E.run(stressed,2))for(const [kind] of frame.events)kinds.add(kind);
+}
 for(let kind of ['破产','收购','合并','合作','行政禁令','劳资冲突','消费抵制','前沿突破','机器人突破'])assert(kinds.has(kind),kind);
 const a=E.step(w0),b=E.step({...w0,shock:{title:'demand contraction',demand:-6,reg:25}});
 assert(b.buy<a.buy);assert(!b.shock);assert.equal(b.appliedShock.demand,-6);
-let high=E.run({...w0,p:E.settings('机器替代浪潮')},10).at(-1),retrained=E.run({...w0,p:{...E.settings('机器替代浪潮'),retrain:100}},10).at(-1);
+let high=E.run({...w0,p:E.settings('机器替代浪潮')},5).at(-1),retrained=E.run({...w0,p:{...E.settings('机器替代浪潮'),retrain:100}},5).at(-1);
 assert(high.white>retrained.white&&high.blue>retrained.blue&&high.buy<retrained.buy);
 console.log('PASS', [...kinds], 'and shock, allocation, M&A, employment feedback.');

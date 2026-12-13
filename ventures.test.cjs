@@ -34,6 +34,6 @@ for(const key of Object.keys(E.presets)){
 }
 const cli=(cmd,data)=>JSON.parse(execFileSync(process.execPath,['rivals.cjs',cmd,'-'],{input:JSON.stringify(data)}));
 assert.equal(cli('months',{}).length,24);
-eq(cli('replay',inv).gapPP,cli('run',{business:fast}).gapPP);
-eq(cli('run',{}).gapPP,E.explain9(base,5).gap);
+eq(cli('replay',inv).gapPP,E.explain9(simulate(fast),5).gap);
+eq(cli('run',{}).gapPP,E.explain9(E.duel(E.world11(),ids,[],'live',false,{}),5).gap);
 assert.equal(cli('companies',{}).length,145);

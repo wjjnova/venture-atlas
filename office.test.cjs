@@ -20,7 +20,7 @@ assert.equal(second.office6.until,2031);
 assert.equal(play(second,{},'GOOGL').office6.from,2028);
 assert.equal(E.agenda({...w,unrest:20},'PATH').issue,'labor');
 const fifth=E.run(second,3).at(-1);
-assert.equal(play(fifth).office6.from,2031);
+assert.throws(()=>play(fifth),/Inactive/);
 assert.equal(fifth.turn6,undefined);
 assert.throws(()=>play({...w,year:E.end}),/Inactive/);
 for(const c of w.companies){

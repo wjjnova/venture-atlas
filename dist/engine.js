@@ -1,6 +1,6 @@
 // Revenue unit: USD 100 million. All attributes and elasticities are game assumptions.
 const Engine = (() => {
- const start=2026, end=2046;
+ const start=2026, end=2031;
  const traits={data:'数据护城河',record:'系统记录强度',agent:'Agent 能力',domain:'领域专长',seat:'席位收入占比',risk:'套利脆弱性',local:'本地 AI 适应性',growth:'增长潜力'};
  const params={
   ai:['AI 能力提升速度','决定 Agent 在界面操作、工具调用和命令行任务上的可靠性提升速度。'],
@@ -177,6 +177,7 @@ const Engine = (() => {
  function migrate(q){return q.basic+q.gain}
  // This predictor does not read targets. It is also tested on physically truncated panels.
  function predictAt(meta,origin,horizon,panel=facts){
+  if(!Number.isInteger(horizon)||horizon<1||horizon>5)throw Error('Expected one to five years');
   const coef=fit(origin-1,panel),pool=[];
   for(const {id,name,ticker,group} of meta){
    const d=panel[ticker];if(!d||!triple(d,origin))continue;
@@ -204,6 +205,7 @@ const Engine = (() => {
     model:c.rev,solo:c.soloLag[0],flat:c.base,trend:c.base*c.prior**horizon,industry:c.industry,train:coef.end,trainN:coef.n}))
  }
  function backtest(horizon=1,panel=facts){
+  if(!Number.isInteger(horizon)||horizon<1||horizon>5)throw Error('Expected one to five years');
   const meta=roster().map(({id,name,ticker,group})=>({id,name,ticker,group})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
   let result=[];
   for(let origin=Math.max(2017,2019-horizon);origin+horizon<=2025;origin++){
@@ -231,6 +233,88 @@ const Engine = (() => {
    for(let [g,lines] of Object.entries(catalog))companies.push(...lines.split(';').map(row=>fromLine(row,g)));
    return companies
  }
+ // Addressable annual spend and investment are scenario assumptions in USD millions.
+ const products11=[
+  ['gpu','NVDA','AI infrastructure','AI 基础设施','compute',65000,3800,48,6,'AMD',2],
+  ['infer','NVDA','Inference chips','推理芯片','inference',35000,2100,45,9,'AVGO',4],
+  ['edge','NVDA','Robotics platforms','机器人平台','machines',12000,850,32,16,'ABB',10],
+  ['copilot','ms','Copilot','Copilot','assistant',28000,1700,48,7,'GOOGL',2],
+  ['msAgents','ms','Autonomous agents','自主智能体','agents',22000,1100,39,12,'PATH',6],
+  ['azure','ms','Azure AI','Azure AI','compute',55000,4100,30,6,'AMZN',2],
+  ['waymo','GOOGL','Waymo','Waymo','rides',16000,1700,24,15,'UBER',7],
+  ['gemini','GOOGL','Gemini','Gemini','assistant',26000,1800,36,9,'OAI',2],
+  ['search','GOOGL','AI search ads','AI 搜索广告','ads',36000,2800,44,10,'META',4],
+  ['openAgents','OAI','Enterprise agents','企业智能体','agents',18000,830,31,14,'ms',5],
+  ['plus','OAI','Consumer subscriptions','个人订阅','assistant',21000,760,38,8,'GOOGL',1],
+  ['claudeCode','ANT','Claude Code','Claude Code','coding',15000,580,38,10,'cur',1],
+  ['claudeWork','ANT','Enterprise automation','企业自动化','agents',14000,450,34,13,'PATH',5],
+  ['govern','PATH','Agent governance','智能体治理','governance',2600,65,55,9,'now',3],
+  ['orchestrate','PATH','Agent orchestration','智能体编排','agents',3900,85,48,12,'ms',4],
+  ['routing','PATH','Model routing','模型路由','inference',1800,40,27,19,'OAI',8],
+  ['starlink','SPCX','Starlink','星链','connectivity',21000,980,33,7,'CMCSA',2],
+  ['cell','SPCX','Direct to cell','手机直连卫星','connectivity',8600,550,28,17,'TMUS',9],
+  ['launch','SPCX','Launch services','发射服务','launch',9500,520,29,12,'RKLB',4]
+ ].map(([key,id,name,zh,market,tamM,investmentM,marginPct,riskPct,rival,delay])=>({key,id,name,zh,market,tamM,investmentM,marginPct,riskPct,rival,delay}));
+ const keys11=new Set(products11.map(p=>p.key));
+ function levels11(raw={}){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.entries(raw).some(([k,v])=>!keys11.has(k)||![0,1,2].includes(v)))throw Error('Invalid portfolio');
+  return {...raw}
+ }
+ function world11(levels={}){return {...initial(),fund11:{levels:levels11(levels),ledger:{},tesla:config10()}}}
+ function valid11(w){
+  if(!w.fund11)return !w.sim10;
+  try{
+   const {levels,ledger,tesla,ops}=w.fund11;
+   levels11(levels);config10(tesla);
+   const finite=n=>Number.isFinite(n)&&Math.abs(n)<1e10;
+   if(ops&&(![ops.subs,ops.permits,ops.fleet,ops.operating].every(finite)||!Object.values(ops.annual).every(x=>Object.values(x).every(finite))))return false;
+   return !w.sim10&&!!levels&&!!tesla&&Object.entries(ledger).every(([k,r])=>keys11.has(k)&&typeof r.failed==='boolean'&&(!r.failed||Number.isInteger(r.failedYear)&&r.failedYear>start&&r.failedYear<=w.year)&&Number.isInteger(r.years)&&r.years>=0&&r.years<=5&&[r.salesM,r.costM,r.lostM,r.profitM,r.adoption].every(finite))
+  }catch{return false}
+ }
+ function settle11(w,x,old,op){
+  const {levels,ledger:previous}=w.fund11;
+  const ledger={},pool={},effects={};
+  const add=(id,label,value)=>{const v=effects[id]??={sales:0,lost:0,profit:0};v[label]+=value};
+  for(const p of products11){
+   const c=old.get(p.id),last=previous[p.key],level=levels[p.key]??1;
+   const active=!!c&&!c.dead&&level>0;
+   const years=(last?.years||0)+(active&&!last?.failed?1:0);
+   const costM=active&&!last?.failed?p.investmentM*(level===2?1.8:1)*(.84**(years-1)):0;
+   const failed=!!last?.failed||!!(active&&prob(w,'venture/'+p.key,p.riskPct/100*(level===2?.8:1)));
+   const months=Math.max(0,12*years-p.delay);
+   const fit=p.market==='rides'?x.ai*(1-.65*x.reg):p.market==='machines'?x.robot:p.market==='governance'?.6+x.reg*.4:x.adopt*.55+.45;
+   const strength=active&&!failed?(level===2?1.55:1)*fit*(.5+c.agent/200)*(c.strategy==='agent'?1.12:1):0;
+   const adoption=unit((1-Math.exp(-months/38))*strength);
+   const r=ledger[p.key]={years,level,failed,failedYear:failed?last?.failedYear||w.year+1:null,adoption,costM,salesM:0,lostM:0,profitM:0};
+   const group=pool[p.market]??={budget:0,claims:0};
+   group.budget=Math.max(group.budget,p.tamM);
+   r.claim=p.tamM*adoption;group.claims+=r.claim
+  }
+  // Competing claims share a finite market. Existing buyers can also leave an incumbent.
+  const taxi=op?.annual.TSLA?.['无人出租车']||0;
+  pool.rides.budget=Math.max(0,pool.rides.budget-taxi);
+  for(const p of products11){
+   const r=ledger[p.key],last=previous[p.key],g=pool[p.market],rival=old.get(p.rival);
+   r.salesM=r.claim*Math.min(1,g.budget/Math.max(g.claims,1));delete r.claim;
+   r.profitM=r.salesM*p.marginPct/100-r.costM;
+   r.lostM=rival&&!rival.dead?Math.min(r.salesM*.14,rival.rev*100*.04):0;
+   add(p.id,'sales',r.salesM-(last?.salesM||0));
+   add(p.id,'profit',r.profitM-(last?.profitM||0));
+   add(p.rival,'lost',(last?.lostM||0)-r.lostM)
+  }
+  return {ledger,effects}
+ }
+ function apply11(c,prev,impact){
+  if(!impact)return 0;
+  const base=c.rev;
+  for(const [key,value] of [['业务组合',impact.sales],['跨界竞争',impact.lost]]){
+   const delta=Math.max(-base*.35,value/100);
+   c.rev+=delta;c.parts[key]=100*delta/prev.rev
+  }
+  return c.rev-base
+ }
+
+
  function initial(){
    const companies=roster();companies.forEach(initializeFacts);
    return {edition:3,year:start,ai:.62,cost:1,local:.15,adopt:.32,robot:.22,physical:.11,white:bWhite,blue:bBlue,wage:100,buy:100,unrest:6,build:100,software:100,ban:0,target:'',events:[],companies:rank(companies),p:settings('均衡演进'),seed:42}
@@ -360,7 +444,9 @@ const Engine = (() => {
    let gain=null;
    if(c.bid&&x.bid&&all){
     const [a,b,s]=c.bid,[d,e,t]=x.bid;
-    gain=(d*e*s-a*b*t)*(.16/all+(same(x)&&n?.84/n:0))
+    gain=c.bid11&&x.bid11
+     ?.16*(d*e*c.bid11[0]-a*b*x.bid11[0])+(same(x)?.84*(d*e*c.bid11[1]-a*b*x.bid11[1]):0)
+     :(d*e*s-a*b*t)*(.16/all+(same(x)&&n?.84/n:0))
    }
    return {id:x.id,same:same(x),gain}
   }).sort((a,b)=>Math.abs(b.gain)-Math.abs(a.gain)||+b.same-+a.same)
@@ -486,6 +572,18 @@ const Engine = (() => {
     return {...q,gain:0,basic:q.basic/12,weight:q.weight*Math.exp(signal)}
    });
    distributeBudget(bids);
+   // Annual pairwise transfers use the mean monthly share of each bid pool.
+   const total=sum(bids,b=>b.weight),segments=new Map();
+   for(const b of bids){
+    const k=market(b.candidate);
+    segments.set(k,(segments.get(k)||0)+b.weight)
+   }
+   for(const b of bids){
+    const c=b.candidate;
+    if(month.month%12===1)c.bid11=[0,0];
+    c.bid11[0]+=b.weight/total/12;
+    c.bid11[1]+=b.weight/segments.get(market(c))/12
+   }
    bids.forEach((b,i)=>{
     const id=b.candidate.id;
     list[i].gain+=b.gain;
@@ -537,25 +635,28 @@ const Engine = (() => {
  // Link challenges replay standard worlds. Edited rosters travel in a file.
  function challenge9(w,ids,plans,preset,side,business=null){
   if(![0,1].includes(side))throw Error('side');
-  const plain=initial();
+  const plain=w.fund11?world11(w.fund11.levels):initial();
+  if(w.fund11)plain.fund11.tesla=w.fund11.tesla;
   const canonical=run(plain,w.year-start).at(-1);
   canonical.seed=w.seed;canonical.p=w.p;
   const custom=JSON.stringify(canonical)!==JSON.stringify(w);
-  return {...(business?{v:10,business:config10(business)}:{v:9}),year:w.year,seed:w.seed,p:w.p,ids,side,preset,plans:ids.map((_,i)=>{
+  return {...(w.fund11?{v:11,portfolio:w.fund11.levels,tesla:w.fund11.tesla,business:config10(business||w.fund11.tesla)}:business?{v:10,business:config10(business)}:{v:9}),year:w.year,seed:w.seed,p:w.p,ids,side,preset,plans:ids.map((_,i)=>{
    const a=plans[i];return a?plan8({...a,name:'Match plan',reason:''}):null
   }),...(custom?{snapshot:w}:{})}
  }
  function read9(x,check){
-  if(!x||![9,10].includes(x.v)||![0,1].includes(x.side)||!Number.isInteger(x.year)||x.year<start||x.year>=end||
+  if(!x||![9,10,11].includes(x.v)||![0,1].includes(x.side)||!Number.isInteger(x.year)||x.year<start||x.year>=end||
     !Array.isArray(x.ids)||x.ids.length!==2||!Array.isArray(x.plans)||x.plans.length!==2||
     !Number.isInteger(x.seed)||x.seed<0||x.seed>999999||typeof x.preset!=='string'||
     !x.p||Object.keys(x.p).length!==Object.keys(params).length||
     !Object.keys(params).every(k=>Number.isFinite(x.p[k])&&x.p[k]>=0&&x.p[k]<=(k==='cost'?80:100)))throw Error('Match data');
-  const w=x.snapshot||run(initial(),x.year-start).at(-1);
-  if(x.snapshot&&(w.sim10||!check||!check(w)||w.year!==x.year))throw Error('World');
+  const startWorld=x.v===11?world11(x.portfolio):initial();
+  if(x.v===11)startWorld.fund11.tesla=config10(x.tesla);
+  const w=x.snapshot||run(startWorld,x.year-start).at(-1);
+  if(x.snapshot&&(w.sim10||!!w.fund11!==(x.v===11)||!valid11(w)||!check||!check(w)||w.year!==x.year))throw Error('World');
   w.p=x.p;w.seed=x.seed;
   const plans=x.plans.map(p=>p===null?null:plan8({...p,name:'Match plan',reason:''}));
-  const business=x.v===10?config10(x.business):null;
+  const business=x.v>=10?config10(x.business):null;
   const rows=duel(w,x.ids,plans,x.preset,false,business),i=x.side;
   const target=100*(rows.at(-1)[i].rev/rows[0][i].rev-1);
   return {w,business,ids:x.ids,plans,preset:x.preset,side:i,target}
@@ -563,6 +664,7 @@ const Engine = (() => {
 
 
  function duel(w,ids,plans,preset='live',quiet=false,business=null){
+  if(w.year>=end)throw Error('Five-year horizon reached');
   if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>w.companies.some(c=>c.id===id&&!c.dead&&c.rev>0)))throw Error('Select two active companies');
   const copy=structuredClone(w);
   if(Object.hasOwn(events8,preset))copy.shock={...events8[preset]};
@@ -576,7 +678,7 @@ const Engine = (() => {
    c.strategy=p.move;
    c.launch8={channel:p.channel,cost:p.cost,start:w.year+1}
   });
-  if(business)copy.sim10={config:config10(business),age:0};
+  if(business)copy.sim10={config:config10(business),age:w.fund11?w.year-start:0,prior:w.fund11?.ops};
   const frames=[copy];
   for(let t=0;t<Math.min(5,end-w.year);t++)frames.push(step(frames.at(-1),null,null,quiet));
   const rows=frames.map(v=>ids.map(id=>v.companies.find(c=>c.id===id)));
@@ -586,12 +688,15 @@ const Engine = (() => {
 
 
  function step(w,cut=null,board=null,quiet=false){
+  if(!Number.isInteger(w.year)||w.year<start||w.year>=end)throw Error('Five-year horizon reached');
   const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
 
   const year=w.year+1,events=[],live=w.companies.filter(c=>!c.dead),p=w.p;
   const t=technology(w,live,events),x={...t,...society(w,t,live,events)};
   const {reg,adopt,ai,local,physical}=x,force=ai*adopt*(1-.62*x.cost),groups={},old=new Map(w.companies.map(c=>[c.id,c]));
-  const op=w.sim10?operations10(w,x,old):null;
+  const mode=w.sim10||(w.fund11?{config:w.fund11.tesla,age:w.year-start,prior:w.fund11.ops}:null);
+  const op=mode?operations10({...w,sim10:mode},x,old):null;
+  const funds=w.fund11?settle11(w,x,old,op):null;
   const entrants=live.map(c=>{
    const launch=c.launch8,liveAge=launch?year-launch.start:-1;
    const spend=liveAge===0?launch.cost:0;
@@ -651,25 +756,27 @@ const Engine = (() => {
    const utility=edge+(board?.id===c.id?board.bonus:0)+1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
    const contest=unit((.06+.28*p.rivalry/100)*(.92-.5*moat+.46*force*c.risk/100));
    const attraction=weight(basic,utility);
-   const candidate={...c,bid:[basic,contest,attraction],exposurePair,procurement,route,ally,decision:a,prev:c.rank,pressure,digit,automation,agent,local:fit,seat,data,record,priceIndex,costIndex,parts};
+   const candidate={...c,bid11:undefined,bid:[basic,contest,attraction],exposurePair,procurement,route,ally,decision:a,prev:c.rank,pressure,digit,automation,agent,local:fit,seat,data,record,priceIndex,costIndex,parts};
    const q={candidate,gain:0,basic,contest,weight:attraction,investment,marginBase,discount,productivity};
    (groups[g]??=[]).push(q);
    return candidate
   });
   for(const list of Object.values(groups)){
    const budget=sum(list,q=>q.basic);
-   if(op&&w.sim10.age<2)renew10(list,w,op);else distributeBudget(list);
+   if(op&&mode.age<2)renew10(list,w,op);else distributeBudget(list);
    for(let q of list){
     const c=q.candidate,prev=old.get(c.id),gain=q.gain;
     c.rev=migrate(q);
     const delta=op?apply10(c,prev,op):0;
+    const impact=funds?.effects[c.id],change11=apply11(c,prev,impact);
     c.rate=(c.rev/prev.rev-1)*100;c.parts['客户预算迁移']=gain/prev.rev*100;
     c.share=100*c.rev/budget;
     c.margin=clamp(c.procurement+.5*prev.margin+.5*q.marginBase+q.productivity*55-q.discount*64+.36*Math.min(8,c.rate)-q.investment-(x.strike?2:0)-(c.group==='model'?2:0),-55,46);
     if(op&&c.id==='TSLA'){
-     const net=(op.operating-(w.sim10.prior?.operating||0))/100;
+     const net=(op.operating-(mode.prior?.operating||0))/100;
      c.margin=clamp((c.margin*(c.rev-delta)+100*net)/c.rev,-55,46)
     }
+    if(impact)c.margin=clamp((c.margin*(c.rev-change11)+impact.profit)/c.rev,-55,46);
     c.cash=Math.min(c.rev*.82,prev.cash+c.rev*(c.margin-Math.min(6,q.marginBase*.4))/100);
     c.health=clamp(.68*prev.health+.32*foundation(c)+clamp(c.rate*.28,-12,3)+Math.min(0,c.margin*.32)+Math.min(0,c.cash/c.rev*35));
     c.pressure=unit(.43*c.pressure+.57*unit(.022*(q.marginBase*.67-c.margin)+.011*Math.max(0,-c.rate)+Math.max(0,.23-c.cash/c.rev)+.007*(60-c.health)));
@@ -678,7 +785,8 @@ const Engine = (() => {
   const transactions=deals(w,year,groups,events,reg,old);
   const companies=rank([...entrants,...w.companies.filter(c=>c.dead).map(c=>({...c,prev:c.rank,rate:0,parts:{}}))]);
   for(let c of entrants)if(c.lag&&!c.dead)c.lag=[c.rev,c.lag[0],c.lag[1]];
-  return {...(op?{sim10:{age:w.sim10.age+1,config:w.sim10.config,prior:op}}:{}),...(w.office6?{office6:w.office6}:{}),edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
+  const fund11=funds?{levels:{...w.fund11.levels},ledger:funds.ledger,tesla:mode.config,ops:{subs:op.subs,permits:op.permits,fleet:op.fleet,annual:op.annual,operating:op.operating}}:null;
+  return {...(fund11?{fund11}:{}),...(w.sim10?{sim10:{age:w.sim10.age+1,config:w.sim10.config,prior:op}}:{}),...(w.office6?{office6:w.office6}:{}),edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
  }
 
 
@@ -729,8 +837,8 @@ const Engine = (() => {
   }
   return tx
  }
- function run(w,n){let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
- return {config10,options10,defaults10,explain9,challenge9,read9,events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+ function run(w,n){if(!Number.isInteger(n)||n<0||n>5||w.year+n>end)throw Error('Five-year horizon exceeded');let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
+ return {valid11,products11,world11,levels11,config10,options10,defaults10,explain9,challenge9,read9,events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 

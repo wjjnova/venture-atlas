@@ -563,3 +563,55 @@ dialog summary{cursor:pointer;margin-top:14px}#modelNote{color:var(--green);marg
 .event10 strong{max-width:33%;text-align:right}
 @media(max-width:560px){#pulse10 .btn{font-size:.77rem;padding:6px 9px;min-height:40px}#pulse10 .row{gap:6px}.effect10{font-size:.78rem}.item10 summary{padding:9px}.item10 b{font-size:1rem}.tune10{font-size:.8rem}.event10 summary{padding:9px;gap:8px}.event10 .stream10{font-size:.77rem}}
 @media(prefers-reduced-motion:reduce){.stream10 i:after{animation:none;left:45%}}
+
+.firms11,.tabs11{display:flex;gap:8px;overflow:auto;max-width:100%;scrollbar-width:thin}
+.firms11 button,.tabs11 button{border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:9px 14px;border-radius:30px;min-height:42px}
+.firms11 button:hover,.tabs11 button:hover,.firms11 .chosen11,.tabs11 .chosen11{border-color:var(--green);color:var(--green);background:var(--soft)}
+.tabs11{gap:3px;padding:4px;background:var(--soft);border-radius:14px}
+.tabs11 button{flex:1;border-radius:10px;background:none;border:0}
+.tabs11 .chosen11{background:var(--panel);box-shadow:0 2px 4px #00142216}
+.office6{grid-template-columns:minmax(0,1fr)}
+.office6>.panel,.office6>.desk6,.office6>.tabs11{width:100%}
+.cards11{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px}
+.cards11 article{padding:16px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+.cards11 strong{display:block;font-size:1.55rem;letter-spacing:-.03em;padding:7px 0 0}
+.cards11 select{width:100%;margin:12px 0 6px}
+.cards11 details,.worldTools11 summary{font-size:.86rem}
+.cards11 summary,.worldTools11 summary{color:var(--green);cursor:pointer;padding:6px 0}
+.cards11 .head{gap:6px;padding:3px 0;flex-wrap:wrap}
+.outlook11{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:10px 0 18px}
+.outlook11 strong{font-size:1.38rem}
+.portfolio11 .sub{margin:14px 0}.worldTools11{margin:14px 0}
+.portfolio11 .head{flex-wrap:wrap}
+.lab5{margin-top:16px}
+@media(max-width:620px){
+ .tabs11 button{padding:7px 4px;font-size:.8rem}
+ .cards11 article{padding:12px}.cards11 strong{font-size:1.22rem}
+ .firms11 button{padding:6px 11px;font-size:.82rem}
+ .office6 .hero6>.head,.office6 .hero6>.head>.row{flex-wrap:wrap;gap:8px}
+ #boss5{max-width:100%}.hero6 .path6{display:none}
+ .office6 .mandate6{gap:10px}.office6 .mandate6 .avatar5{width:54px;height:75px}
+ .office6 .mandate6 h2{font-size:1.1rem}.office6 .stats6{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.hub11>.head{gap:8px;flex-wrap:wrap}
+.hub11 .row{gap:10px}
+.hub11 .row #boss5{font-weight:700;max-width:185px}
+.hub11 .mandate6{padding:10px 0}
+.firms11{scrollbar-width:none}
+.firms11::-webkit-scrollbar{display:none}
+@media(max-width:620px){
+ .office6 .hub11>.head{display:flex;align-items:center;gap:3px}
+ .office6 .hub11>.head>.row{gap:5px}
+ .hub11 .row #boss5{max-width:140px}
+ .office6 .hub11 .btLink{font-size:.77rem}
+ .office6 .hub11 .mandate6>.path6:last-child{display:none}
+ .office6 .hub11 .stats6>div{padding:8px}
+ .office6 .hub11 .stats6 small:last-child{display:none}
+ .office6 .hub11 .stats6 strong{font-size:1.02rem}
+ .office6 .hub11 .mandate6 h2{margin:0}
+ .office6 .hub11 .mandate6 p{font-size:.75rem;margin:0}
+ .office6 .hub11 .mandate6 .gauge5{display:none}
+ .portfolio11 .cards11 article:only-child{grid-column:1/-1}
+ .office6.stack{gap:10px}
+}

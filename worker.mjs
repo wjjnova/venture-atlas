@@ -44,7 +44,7 @@ async function worlds(request,env,url){
   let state;
   try{state=JSON.parse(raw)}catch{return fail(400)}
   const h=state?.history;
-  if(!Array.isArray(h)||!h.length||h.length>21||!Array.isArray(state.ids)||
+  if(!Array.isArray(h)||!h.length||h.length>6||!Array.isArray(state.ids)||
     !h.every((w,i)=>w?.year===2026+i&&Array.isArray(w.companies)&&w.companies.length>=145&&w.companies.length<=500))return fail(400);
   const saved=await bucket.put(key,raw,{
     onlyIf:version==='*'?{etagDoesNotMatch:'*'}:{etagMatches:version},

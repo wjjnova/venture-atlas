@@ -122,7 +122,7 @@ async function provider8(prompt,env=process.env,request=fetch){
  return text
 }
 
-const allowed=['rivals.svg','rivals.png','manifest.webmanifest','research/metrics.csv', 'research/predictions.csv', 'v1/index.html', 'v1/app.js', 'v1/city.js', 'v1/engine.js', 'v1/style.css','index.html','style.css','app.js','history.js','engine.js','city.js','sampling.js'];
+const allowed=['rivals.svg','rivals.png','manifest.webmanifest','research/metrics.csv', 'research/predictions.csv', 'v1/index.html', 'index.html','style.css','app.js','history.js','engine.js','city.js','sampling.js'];
 const mime={svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',csv:"text/csv",html:'text/html',css:'text/css',js:'text/javascript'};
 const errors={expired:'登录已失效，请重新登录。',denied:'未获得 ChatGPT 计划用量权限，请检查工作区、账号资格和授权。',limit:'已达到用量限制或当前计划不可用，请在 ChatGPT 设置中查看。',incomplete:'模型回答未完成，未应用任何改动。'};
 function start(){
