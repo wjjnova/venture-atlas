@@ -24,7 +24,7 @@ function appearance(){
  return '<select id="theme" aria-label="'+title+'" title="'+title+'">'+opt({light:L('☀ 浅色','☀ Light'),dark:L('☾ 深色','☾ Dark'),system:L('◐ 跟随系统','◐ System')},preference)+'</select>'
 }
 
-const icons={
+const icons={pause:'M8 5v14M16 5v14',
  market:'M4 13a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 22a3 3 0 1 0 0-6 3 3 0 1 0 0 6M7 9l8-3M6 12l9 6M18 8v8',
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  compare:'M4 20V10m5 10V4m6 16V8m5 12V3',log:'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3',
@@ -283,7 +283,7 @@ function cards8(list,offset){
 }
 function open8(i){
  player8=i;
- const w=current(),c=byId(w,duel7.ids[i]),other=byId(w,duel7.ids[1-i]);
+ const w=matchWorld9(),c=byId(w,duel7.ids[i]),other=byId(w,duel7.ids[1-i]);
  modal(L('制定策略 · ','Game plan · ')+esc(mn(c)),`<div class="coach8">
  <p>${L('选择一项计划，或沿用现有策略。百分比为首年额外投入占当年营收的比例。','Choose one plan. The launch cost is a share of first-year revenue. Your strategy lasts the entire match.')}</p>
  ${cards8(base8(c),0)}<div id="ideas8">${cards8(library8[i],3)}</div>
@@ -291,7 +291,7 @@ function open8(i){
  <div id="advisor8"></div></div>`);
 }
 function coach8(){
- const w=current(),c=byId(w,duel7.ids[player8]),opp=byId(w,duel7.ids[1-player8]);
+ const w=matchWorld9(),c=byId(w,duel7.ids[player8]),opp=byId(w,duel7.ids[1-player8]);
  $('#advisor8').innerHTML=`<label class="field">${L('想尝试什么？','What would you like to try?')}<input id="goal8" maxlength="240" placeholder="${L('例如，推出低价产品线','Try a lower-priced product line')}"></label>
  <p>${desktop?L('仅发送下方提示词和模拟数据，可能消耗模型额度。','Only the prompt below is sent. Your plan or API usage may be billed.'):L('复制提示词到你的 AI，粘贴回复即可。桌面版可直接连接 ChatGPT 或 API。','Copy the prompt into your AI app and paste its reply. Connect ChatGPT or an API directly on desktop.')}</p>
  ${desktop?'<div class="row"><select id="source8" aria-label="AI"><option value="oauth">ChatGPT OAuth</option><option value="provider">'+L('自选 API','My API')+'</option></select>'+btn('generate8',L('生成策略','Get ideas'),'ai','btn primary')+'</div><div id="auth8"></div>':'<a href="/FutureRivals-Desktop.zip" download>'+L('下载桌面版','Download desktop app')+'</a>'}
@@ -359,11 +359,11 @@ function menu7(){
  const parts=[
  [L('探索世界','Explore'),[['nav:game','play','企业小镇','Venture Town'],['nav:market','market','竞争图谱','Network'],['nav:world','world','社会产业','Society'],['nav:log','log','年度纪事','Timeline']]],
  [L('研究工具','Research'),[['nav:compare','compare','情景对比','Compare'],['nav:sample','chart','概率实验','Monte Carlo'],['nav:history','reset','历史回测','Backtests'],['oracle','ai','AI 事件与登录','AI events & sign-in']]],
- [L('我的模拟','My world'),[['save','save','存档','Saves'],['help','book','模型说明','Model guide']]]];
+ [L('我的模拟','My world'),[['film9:import','cup','接受挑战','Open a challenge'],['save','save','存档','Saves'],['help','book','模型说明','Model guide']]]];
  modal(L('更多','More'),parts.map(([name,items])=>'<section class="menu7"><h3>'+name+'</h3><div>'+items.map(([a,i,zh,en])=>btn(a,L(zh,en),i,page===a.slice(4)?'btn active7':'btn')).join('')+'</div></section>').join(''))
 }
 function start7(){
- const w=current(),live=w.companies.filter(x=>!x.dead&&x.rev>0),n=Math.min(5,E.end-w.year);
+ stop9();const w=matchWorld9(),live=w.companies.filter(x=>!x.dead&&x.rev>0),n=Math.min(5,E.end-w.year);
  if(!n||live.length<2){
   $('#view').innerHTML='<section class="panel pad"><h2>'+L('本轮模拟已结束','Simulation complete')+'</h2><div class="row">'+btn('nav:log',L('回顾历程','Timeline'))+btn('reset',L('重新开始','Restart'))+'</div></section>';return
  }
@@ -376,57 +376,219 @@ function start7(){
  const player=(c,i)=>`<div class="player7" style="--p:${i?'#ffb477':'#54f4c7'};--wait:${i?'-.65':'-.2'}s">
  <div class="stage7">${life5(c,i+1,true)}</div>
  <label class="team7">${logo(c)}<b>${esc(mn(c))}</b>${ico('down',17)}
- <select id="pick7${i}" aria-label="${L('公司','Company')} ${i+1}">${opt(Object.fromEntries(sorted.filter(x=>x.id!==ids[1-i]).map(p=>[p.id,mn(p)])),c.id)}</select></label>
+ <select id="pick7${i}" ${invite9?'disabled':''} aria-label="${L('公司','Company')} ${i+1}">${opt(Object.fromEntries(sorted.filter(x=>x.id!==ids[1-i]).map(p=>[p.id,mn(p)])),c.id)}</select></label>
  <div class="num7" id="num7${i}">${money6(c.rev)}</div>
- ${btn('plan8:'+i,plans8[i]?esc(plans8[i].name):L('选择策略','Choose a plan'),plans8[i]?'sliders':'plus','plan8'+(plans8[i]?' has8':''))}</div>`;
+ ${invite9&&invite9.side!==i?'<span class="plan8">'+L('对手已锁定','Opponent locked')+'</span>':btn('plan8:'+i,plans8[i]?esc(plans8[i].name):L('选择策略','Choose a plan'),plans8[i]?'sliders':'plus','plan8'+(plans8[i]?' has8':''))}</div>`;
  $('#view').innerHTML=`<section class="duel7">
  <div class="skyline7"><div class="art7" aria-hidden="true"><canvas width="780" height="112"></canvas></div>
  <div class="eyebrow7">${w.year} — ${w.year+n}　 /　 ${live.length} ${L('家公司','COMPANIES')}</div>
  <h1 id="question7">${L('未来'+'一二三四五'[n-1]+'年，谁的营收增长更快？','Whose revenue grows faster?')}</h1>
  <div class="match7">${player(firms[0],0)}<strong class="vs7">VS</strong>${player(firms[1],1)}</div></div>
  <div class="control7"><div id="stage7">
- <div class="setup7"><label>${L('情景','Scenario')} <select id="preset7"><optgroup label="${L('长期趋势','Long-term trends')}">${opt(choices,duel7.preset)}</optgroup><optgroup label="${L('首年事件','Year-one events')}">${opt(eventOptions,duel7.preset)}</optgroup></select></label>
+ <div class="setup7"><label>${L('情景','Scenario')} <select id="preset7" ${invite9?'disabled':''}><optgroup label="${L('长期趋势','Long-term trends')}">${opt(choices,duel7.preset)}</optgroup><optgroup label="${L('首年事件','Year-one events')}">${opt(eventOptions,duel7.preset)}</optgroup></select></label>
  ${btn('race',L('开始对决','Run match'),'play','btn primary')}</div>
- <p>${L('点公司名更换对手。独自游玩或两人各选一方，不改变存档。','Tap a name to switch companies. Play solo or share a device with a friend.')}</p>
- </div>${tools8(live)}</div></section>`;
+ <p>${invite9?L('挑战 · ','Challenge · ')+esc(mn(firms[invite9.side]))+L(' 超越 ',' • Beat ')+pct(invite9.target):L('点公司名更换对手。独自游玩或两人各选一方，不改变存档。','Tap a name to switch companies. Play solo or share a device with a friend.')}</p>
+ </div>${invite9?btn('film9:leave',L('离开挑战','Leave challenge')):tools8(live)}</div></section>`;
  const cv=$('.art7 canvas');cv.getContext('2d').drawImage($('#city'),0,0);
  ids.forEach((_,i)=>$('#pick7'+i).onchange=e=>{const next=ids.slice();next[i]=e.target.value;pair8(next)});
  $('#preset7').onchange=e=>duel7.preset=e.target.value
 }
+let match9=null,invite9=null;
+const matchWorld9=()=>invite9?.w||current();
+const pp9=x=>(x>0?'+':'')+x.toFixed(2)+' pp';
+const sign9=x=>Math.abs(x)<.005?0:Math.sign(x);
+const driver9=k=>!english?k:({
+ '客户预算迁移':'Customer switching','历史营收校准':'Historical growth trend','执行波动':'Random execution shocks','客户订单变化':'Order changes','行业需求':'Industry demand','市场饱和':'Market saturation','购买力变化':'Purchasing power','经济周期':'Economic cycle','供应链订单':'Supply chain demand','降价与销量':'Pricing pressure','数字化与自动化':'Automation savings','Agent 商业化':'Agent sales','席位流失':'Seat losses','绕过应用与自建':'In-house alternatives','本地化适配':'Local AI readiness','责任与合规':'Compliance','社会与政策':'Policy and labor','合作收益':'Partnerships','合同保底':'Contract floor','并表收入':'Acquired revenue','破产':'Bankruptcy','被收购':'Acquired','并入':'Merger','订单取消':'Lost order'
+})[k]||k;
+function why9(k){
+ const copy={
+ '客户预算迁移':['同行争夺有限的客户预算，价格、能力、数据优势和经营压力会改变订单分配。','Buyers reallocate a limited industry budget based on price, capabilities, data advantages and financial pressure.'],
+ '历史营收校准':['引擎以最近三年营收拟合增长趋势，后续年份逐渐使用模拟数据。','The demand model uses three years of revenue. Simulated years gradually replace reported figures.'],
+ '执行波动':['种子决定了执行运气和行业扰动。这部分没有来自企业的真实证据。','The seed generates company and sector surprises. These are random assumptions, not evidence of better management.'],
+ '席位流失':['AI 普及使依赖席位收费的收入承压。','AI adoption puts more pressure on companies that rely on paid seats.'],
+ '供应链订单':['自动化和 AI 的普及改变上游需求。','Adoption of agents and robotics changes demand for suppliers.'],
+ '并表收入':['并购方获得部分目标企业营收。','The buyer inherits part of the acquired company’s sales.'],
+ '数字化与自动化':['更多任务自动化提高了生产效率。','Automating more tasks improves productivity.'],
+ '市场饱和':['相对初始规模增长越快，市场饱和的阻力越大。','Expansion relative to starting revenue raises saturation pressure.'],
+ '行业需求':['缺少可用的历史序列时，需求取决于行业与增长能力假设。','Without a usable revenue series, demand depends on assumed industry growth and company potential.'],
+ '降价与销量':['降本向买方让利，新增销量不一定补足价格下跌。','Efficiency gains lower prices. Volume growth may not offset the price cut.'],
+ '购买力变化':['失业与工资变化影响消费需求。','Employment and wages affect spending on consumer products.'],
+ '社会与政策':['禁令、罢工和抵制压低受影响行业的需求。','Restrictions, strikes or boycotts reduce activity in exposed industries.']
+ };
+ return L(...(copy[k]||['这是模型中的一项贡献。展开明细可核对双方的变化。','This is a modeled contribution. Open the breakdown to compare both sides.']))
+}
+const growth9=(r,j,i)=>100*(r[j][i].rev/r[0][i].rev-1);
+const gap9=(r,j)=>growth9(r,j,0)-growth9(r,j,1);
+function verdict9(gap,names){
+ return sign9(gap)?names[gap>0?0:1]+L(' 领先 ',' leads by ')+Math.abs(gap).toFixed(2)+L(' 个百分点',' pp'):L('平局','Tie')
+}
+function stop9(){if(match9)clearTimeout(match9.timer);match9=null}
 function race7(){
- const w=current(),ids=duel7.ids.slice(),n=Math.min(5,E.end-w.year);
- const rows=E.duel(w,ids,plans8,duel7.preset);
- const base=plans8.some(Boolean)?E.duel(w,ids,[],duel7.preset):rows;
- $$('.winner7').forEach(e=>e.classList.remove('winner7'));
- const presetLabel=$('#preset7').selectedOptions[0].textContent;
- const stage=$('#stage7'),q=$('#question7'),start=rows[0],growth=(c,i)=>100*(c.rev/start[i].rev-1);
- const cap=Math.max(100,...rows.flatMap(row=>row.map((c,i)=>100+growth(c,i))));
- const attr=rows.at(-1).map((c,i)=>growth(c,i));
- const fast=attr[0]>=attr[1]?0:1,spread=Math.abs(attr[0]-attr[1]);
- const tie=spread<.05,champ=rows.at(-1)[fast];
- stage.innerHTML=`<small class="sub">${esc(presetLabel)} · ${L('累计营收增幅','Cumulative revenue growth')}</small><div class="race7">${start.map((c,i)=>'<div><b>'+esc(mn(c))+'</b><div><i style="width:'+10000/cap+'%"></i></div><output>0%</output></div>').join('')}</div><div id="after7" aria-live="polite"></div>`;
- function frame(j){
-  if(!stage.isConnected||page!=='start')return;
-  q.textContent=w.year+j+' · '+L('累计营收增幅','Revenue growth');
-  rows[j].forEach((c,i)=>{
-   $('#num7'+i).textContent=c.dead?L('已退出','Exited'):money6(c.rev);
-   const bar=$$('.race7 i')[i];bar.style.width=100*(100+growth(c,i))/cap+'%';
-   $$('.race7 output')[i].textContent=(growth(c,i)>0?'+':'')+growth(c,i).toFixed(1)+'%';
-  });
-  if(j<n){setTimeout(()=>frame(j+1),480);return}
-  q.textContent=tie?L('双方增幅持平','A close tie'):mn(champ)+L(' 的增幅领先',' leads by ')+' '+spread.toFixed(1)+L(' 个百分点',' pp');
-  if(!tie)$$('.player7')[fast].classList.add('winner7');
-  const factors={};
-  for(const row of rows.slice(1))row.forEach((c,i)=>{for(const [k,v] of Object.entries(c.parts))factors[k]=(factors[k]||0)+v*(i===fast?1:-1)});
-  const key=Object.keys(factors).sort((a,b)=>factors[b]-factors[a])[0];
-  const loser=start[1-fast];
-  $('#after7').innerHTML=recap8(rows,base)+`<p>${!tie&&factors[key]>0?L('领先方最大的年度平均优势：','Biggest annual advantage: ')+'<b>'+esc(key)+' +'+(factors[key]/n).toFixed(1)+' pp</b> · ':''}${L('接管从原存档 ','Your save is still in ')+w.year+L(' 年开始','')}</p>
-  <div class="row">${btn('again',L('再次对决','Rematch'),'reset')}${btn('office:view-'+loser.id,L('接管 ','Manage ')+esc(mn(loser))+' →','','btn primary')}</div>
-  <details><summary>${L('查看逐年营收','Annual revenue')}</summary><table><thead><tr><th>${L('年份','Year')}</th>${start.map(c=>'<th>'+esc(mn(c))+'</th>').join('')}</tr></thead><tbody>${rows.map((r,j)=>'<tr><td>'+(w.year+j)+'</td>'+r.map(c=>'<td>'+money6(c.rev)+'</td>').join('')+'</tr>').join('')}</tbody></table></details>`
+ stop9();
+ const w=matchWorld9(),ids=duel7.ids.slice(),preset=duel7.preset,plans=plans8.slice();
+ const rows=E.duel(w,ids,plans,preset),n=rows.length-1;
+ const m=match9={w,ids,plans,preset,rows,n,names:rows[0].map(c=>esc(mn(c))),index:0,
+  base:plans.some(Boolean)?E.duel(w,ids,[],preset):rows,quiet:E.duel(w,ids,plans,preset,true),
+  label:$('#preset7').selectedOptions[0].textContent,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,speed:2000};
+ const {names}=m,story=E.explain9(rows,n);
+ const values=rows.flatMap((row,t)=>row.map((c,i)=>growth9(rows,t,i)));
+ const bottom=Math.min(0,...values),top=Math.max(1,...values);
+ m.xy=(t,i)=>[30+560*t/n,129-110*(growth9(rows,t,i)-bottom)/(top-bottom)];
+ const zero=m.xy(0,0)[1];
+ $('#view').innerHTML=`<section class="film9" id="film9">
+ <div class="board9"><div class="head"><span>${esc(m.label)} · ${w.year}–${w.year+n}</span>${btn('again',L('调整方案','Edit match'),'sliders','edit9')}</div>
+ <div class="pair9">${rows[0].map((c,i)=>`<div class="unit9" style="--p:${i?'#ffb477':'#54f4c7'};--wait:-.2s">${life5(c,i+1,true)}<div><b>${names[i]}</b><strong id="grow9${i}"></strong><small id="rev9${i}"></small></div></div>`).join('')}</div>
+ <div class="chart9"><div class="axis9">${L('累计营收增幅','Cumulative revenue growth')}</div>
+ <svg viewBox="0 0 620 158" role="img" aria-label="${L('两家公司的增长轨迹','Cumulative revenue growth over time')}">
+ ${rows.map((r,t)=>`<path d="M${m.xy(t,0)[0]} 12v123" stroke="#a4c8f325"/><text x="${m.xy(t,0)[0]}" y="154" text-anchor="middle" fill="#c0cfe4" font-size="14">${w.year+t}</text>`).join('')}
+ <path d="M30 ${zero}H590" stroke="#d7edff55" stroke-dasharray="4 4"/>
+ <g id="trace9"></g></svg></div></div>
+ <div class="pad panel lower9">
+ <div class="strip9">${btn('film9:pause','','play','btn primary','id="pause9"')}<div id="years9">${rows.map((r,i)=>btn('film9:seek'+i,String(w.year+i),'','year9')).join('')}</div>
+ ${btn('film9:speed','1×','','btn','id="speed9"')}</div>
+ <div id="story9" aria-live="polite"></div>
+ <div class="row actions9">${btn('film9:turn',(story.crossover?L('转折点','Turning point'):L('最大变化','Biggest swing'))+' · '+(w.year+story.turn),'','btn')}${btn('film9:audit',L('查看明细','Show the math'),'chart','btn')}${btn('film9:test',L('测试 24 个种子','Try 24 seeds'),'','btn','id="testSeeds9"')}</div>
+ <div id="seeds9" role="status"></div><div id="finish9"></div>
+ </div></section>`;
+ paint9(m.playing?0:n);
+ $('#film9').scrollIntoView({block:'start'})
+}
+function paint9(j){
+ const m=match9;if(!m)return;
+ clearTimeout(m.timer);m.index=j;
+ const {n,names,rows,w,xy,quiet,base}=m,final=j===n;
+ if(final)m.playing=false;
+ const a=E.explain9(rows,j),all=final?a.totals:a.last,edge=final?a.gap:a.change;
+ const lead=all.find(k=>k.delta*edge>0)||all[0];
+ $('#pause9').innerHTML=ico(final?'reset':m.playing?'pause':'play',16);
+ $('#pause9').setAttribute('aria-label',final?L('重播','Replay'):m.playing?L('暂停','Pause'):L('播放','Play'));
+ $$('.year9').forEach((b,t)=>{b.classList.toggle('on9',t===j);b.setAttribute('aria-pressed',String(t===j))});
+ $('#trace9').innerHTML=rows[j].map((c,i)=>{
+  const col=i?'#ffb477':'#54f4c7';
+  $('#grow9'+i).textContent=pct(growth9(rows,j,i));
+  $('#rev9'+i).textContent=c.dead?L('已退出','Exited'):money6(c.rev)+(j?' · '+pct(c.rate)+L(' 同比',' YoY'):'');
+  const pts=rows.slice(0,j+1).map((_,t)=>xy(t,i)),latest=pts.at(-1);
+  return '<polyline points="'+(j?pts.slice(0,-1):pts).join(' ')+'" stroke="'+col+'" stroke-width="4" stroke-linejoin="round" fill="none"/>'+
+   (j?'<path class="draw9" pathLength="1" d="M'+pts[j-1]+'L'+latest+'" stroke="'+col+'" stroke-width="5"/>':'')+
+   pts.map(([x,y],t)=>j&&t===j&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'<circle r="6" fill="'+col+'"><animateMotion begin="indefinite" dur=".72s" path="M'+pts[j-1]+'L'+latest+'" fill="freeze"/></circle>':'<circle cx="'+x+'" cy="'+y+'" r="'+(t===j?6:3)+'" fill="'+col+'"/>').join('')
+ }).join('');
+ $$("#trace9 animateMotion").forEach(node=>node.beginElement?.());
+ const reversal=j>1&&a.gaps[j]*a.gaps[j-1]<0;
+ const alt=gap9(quiet,j),flip=sign9(alt)!==sign9(a.gap);
+ const sentence=lead?driver9(lead.key)+L(' 为 ',' favored ')+names[lead.delta>0?0:1]+L(' 带来 ',' by ')+Math.abs(lead.delta).toFixed(2)+L(' 个百分点。',' pp. ')+why9(lead.key):'';
+ $('#story9').innerHTML=`<div class="head"><h2>${w.year+j} · ${j?verdict9(a.gap,names):L('同一起跑线','Both start at 0%')}</h2><small>${final?L('终局','Full match'):reversal?L('反超','Lead change'):L('逐年回放','Year by year')}</small></div>
+ <p>${j?(final?L('全场最大助力 · ','Biggest boost overall · '):L('本年最大推力 · ','Biggest swing this year · '))+sentence:L('按增长率比较，初始规模不影响起点。','We compare growth relative to each company’s opening revenue. Select any year to pause and inspect it.')}</p>
+ ${j?all.slice(0,3).map(d=>`<div class="driver9"><span>${driver9(d.key)}</span><div><i class="${d.delta<0?'right9':''}" style="width:${49*Math.abs(d.delta)/Math.max(.0001,Math.abs(all[0].delta))}%"></i></div><b>${names[d.delta>=0?0:1]} +${Math.abs(d.delta).toFixed(2)} pp</b></div>`).join(''):''}
+ ${final?`<div class="check9 ${flip?'warn9':''}"><b>${flip?L('移除执行扰动，结果会改变','The outcome depends on random shocks'):L('移除执行扰动，胜负不变','The result holds without execution shocks')}</b><p>${L('只移除随机执行扰动，重新推演：','With only execution shocks switched off, ')}${verdict9(alt,names)}. ${L('其他随机事件仍然有效。情景模拟并非预测。','Other random events remain enabled. This is a scenario, not a forecast.')}</p></div>`:''}`;
+ const i=invite9?.side??(a.gap>=0?0:1);
+ $('#finish9').innerHTML=final?`<div class="final9">${invite9?'<h3>'+L('挑战成绩','Challenge result')+' · '+names[i]+' '+pp9(growth9(rows,n,i)-invite9.target)+L(' 对比原成绩',' vs. target')+'</h3>':''}
+ ${base!==rows?'<p>'+L('双方不改变策略时，','Without either new plan, ')+verdict9(gap9(base,n),names)+'.</p>'+recap8(rows,base):''}
+ <div class="row">${btn('film9:share',L('发起挑战','Challenge a friend'),'','btn primary')}${btn('again',L('换个策略','Try another plan'),'reset')}${invite9?btn('film9:leave',L('离开挑战','Leave challenge')):btn('office:view-'+m.ids[1-i],L('接管 ','Manage ')+names[1-i])}</div></div>`:'';
+ if(m.playing)m.timer=setTimeout(()=>{if(m===match9&&$('#film9'))paint9(j+1)},m.speed)
+}
+function audit9(){
+ const m=match9,{names,rows,w}=m,j=m.index;
+ const a=E.explain9(rows,j),head='<th>'+names[0]+'</th><th>'+names[1]+'</th><th>Δ</th>';
+ const table=list=>'<div class="scroll"><table><thead><tr><th>'+L('因素','Driver')+'</th>'+head+'</tr></thead><tbody>'+list.map(d=>'<tr><td>'+driver9(d.key)+'</td><td>'+d.left.toFixed(3)+'</td><td>'+d.right.toFixed(3)+'</td><td>'+d.delta.toFixed(3)+'</td></tr>').join('')+'</tbody></table></div>';
+ modal(L('增长归因','Growth breakdown')+' · '+(w.year+j),`<div class="copy audit9"><h3>${verdict9(a.gap,names)}</h3>
+ <p>${L('差值为左侧减右侧，单位均为百分点。各年贡献乘以上一年营收与起始营收的比值，再逐项相加。','Δ is left minus right in percentage points. Each annual contribution is multiplied by prior revenue divided by starting revenue. Adding them gives the compounded growth gap. Displayed values are rounded.')}</p>
+ ${rows[0].map((c,i)=>'<p><b>'+names[i]+'</b> · '+money6(c.rev)+' → '+money6(rows[j][i].rev)+' · '+pct(growth9(rows,j,i))+'<br>'+L('起点','Start')+' · '+(c.edited?L('手动设定','Edited'):(w.year===E.start&&c.vintage?L('财报基准','Fiscal baseline')+' FY'+c.vintage:w.year===E.start?L('假设','Estimate'):L('存档','Saved world')))+' · '+(m.plans[i]?[esc(m.plans[i].name),L(...strategies5[m.plans[i].move]),L(...channels8[m.plans[i].channel]),m.plans[i].cost+'%'].join(' · '):L('原策略','Original strategy'))+'</p>').join('')}
+ <h3>${L('累计贡献','Total contributions')} · Δ ${pp9(a.gap)}</h3>${table(a.totals)}
+ <details><summary>${w.year+j} · ${L('当年差值变化','Change in lead')} ${pp9(a.change)}</summary>${table(a.last)}</details>
+ <h3>${L('逐年营收','Annual revenue')}</h3><div class="scroll"><table><thead><tr><th>${L('年份','Year')}</th>${head}</tr></thead><tbody>${rows.map((pair,t)=>'<tr><td>'+(w.year+t)+'</td>'+pair.map(c=>'<td>'+money6(c.rev)+'</td>').join('')+'<td>'+pp9(gap9(rows,t))+'</td></tr>').join('')}</tbody></table></div>
+ <p>${L('种子','Seed')} ${w.seed} · ${esc(m.label)} · ${L('历史回测仅检验营收模型，不验证本场结果。','Backtests cover revenue models only. They do not validate this matchup.')}</p>${btn('nav:history',L('历史误差','See historical errors'))}</div>`)
+}
+async function stress9(m){
+ const box=$('#seeds9');$('#testSeeds9').disabled=true;
+ const tally=[0,0,0],gaps=[];
+ for(let i=0;i<24;i++){
+  if(!box.isConnected||m!==match9)return;
+  const seed=(m.w.seed+7919*i)%1000000;
+  const g=gap9(E.duel({...m.w,seed},m.ids,m.plans,m.preset),m.n);
+  tally[!sign9(g)?2:g>0?0:1]++;gaps.push(g);
+  box.textContent=(i+1)+' / 24';
+  await new Promise(resolve=>setTimeout(resolve,12))
  }
- frame(matchMedia('(prefers-reduced-motion: reduce)').matches?n:0)
+ box.innerHTML='<p><b>'+m.names[0]+' '+tally[0]+' · '+m.names[1]+' '+tally[1]+' · '+L('平局','Ties')+' '+tally[2]+'</b><br>'+L('左侧减右侧的终局差值范围 ','Final gap, left minus right: ')+pp9(Math.min(...gaps))+' … '+pp9(Math.max(...gaps))+'. '+L('只改变种子，不能视为真实概率。','Only the random seed changes. Counts are not real-world probabilities.')+'</p>'
 }
 
+function filmAction9(k){
+ if(k==='leave'){stop9();invite9=null;history.replaceState(null,'',location.pathname);duel7.preset='live';pair8([...matches8[0]]);return}
+ if(k==='join')return join9($('#code9').value);
+ if(k==='import')return modal(L('接受挑战','Open a challenge'),`<div class="copy"><label class="field">${L('粘贴邀请链接或挑战码','Paste the link or challenge code')}<textarea id="code9"></textarea></label>${btn('film9:join',L('开始','Open'),'','btn primary')}<label class="field">${L('或选择挑战文件','Or open a match file')}<input type="file" id="file9" accept=".json"></label></div>`);
+ if(k==='copy'){navigator.clipboard.writeText($('#code9').value).then(()=>toast(L('已复制','Copied'))).catch(()=>$('#code9').select());return}
+ const m=match9;if(!m)return;
+ if(k==='speed'){m.speed=m.speed===2000?850:2000;$('#speed9').textContent=m.speed===2000?'1×':'2.4×';return paint9(m.index)}
+ if(k==='pause'){m.playing=!m.playing;return paint9(m.index===m.n?0:m.index)}
+ m.playing=false;paint9(m.index);
+ if(k.startsWith('seek'))return paint9(+k.slice(4));
+ if(k==='turn')return paint9(E.explain9(m.rows,m.n).turn);
+ if(k==='audit')return audit9();
+ if(k==='test')return stress9(m);
+ if(k==='share')return share9(invite9?.side??(gap9(m.rows,m.n)>=0?0:1));
+ if(k==='file')return download('FutureRivals-challenge.json',JSON.stringify(m.payload),'application/json')
+}
+function share9(i){
+ const m=match9,x=m.payload=E.challenge9(m.w,m.ids,m.plans,m.preset,i);
+ const code=x.snapshot?'':btoa(unescape(encodeURIComponent(JSON.stringify(x)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+ const url=(desktop?'':location.origin+location.pathname)+'#challenge='+code;
+ modal(L('发起挑战','Challenge a friend'),`<div class="copy"><label class="field">${L('好友经营','Your friend plays')}<select id="side9">${opt({'0':mn(m.rows[0][0]),'1':mn(m.rows[0][1])},String(i))}</select></label>
+ <h3>${L('目标','Beat')} ${pct(growth9(m.rows,m.n,i))} · ${m.w.year}–${m.w.year+m.n}</h3>
+ <p>${L('对手、起点、情景和种子固定。好友更改自己的方案后可发回新挑战。','Same opponent, starting world, scenario and seed. Your friend chooses a new plan and can send a rematch back.')}</p>
+ ${code?`<textarea id="code9" readonly rows="3">${esc(url)}</textarea><div class="row">${btn('film9:copy',L('复制','Copy challenge'),'','btn primary')}</div><p>${L('链接不改变站点权限。也可以在其他版本的「更多」中粘贴挑战码。','Links do not grant site access. Players can also paste the code in More → Open a challenge on desktop.')}</p>`:`<p>${L('自定义世界须使用挑战文件。文件包含当前公司、事件和参数，请只分享给可信的人。','Custom worlds require a file. It includes the current company roster, events and settings. Share only with trusted players.')}</p>`}
+ ${btn('film9:file',L('下载挑战文件','Download match file'))}</div>`);
+ $('#side9').onchange=e=>share9(+e.target.value)
+}
+function join9(raw,file=false){
+ try{
+  if(raw.length>(file?3000000:5000))throw Error();
+  let x;
+  if(file)x=JSON.parse(raw);
+  else{
+   const data=raw.trim().split('#challenge=').at(-1).replaceAll('-','+').replaceAll('_','/');
+   x=JSON.parse(decodeURIComponent(escape(atob(data))));
+   if(x.snapshot)throw Error()
+  }
+  const inv=E.read9(x,w=>valid({metric:'index',span:10,history:[w],ids:x.ids},x.year));
+  stop9();invite9=inv;page='start';duel7.preset=inv.preset;duel7.ids=inv.ids.slice();
+  plans8[inv.side]=null;plans8[1-inv.side]=inv.plans[1-inv.side];library8[0]=[];library8[1]=[];
+  dialog.close();render();window.scrollTo(0,0)
+ }catch{toast(L('挑战无效或版本不兼容','Invalid or incompatible challenge'));if(!$('#view').children.length)render()}
+}
+async function cloud9(){
+ const host=$('#cloud9');if(!host)return;
+ if(desktop){host.textContent=L('桌面版使用本机存档。用 JSON 与网页版互传。','Local desktop saves. Use JSON to transfer a world to the web app.');return}
+ try{
+  const response=await fetch('/api/worlds',{cache:'no-store'});
+  if(response.status===401){host.innerHTML='<a target="_top" href="/signin-with-chatgpt?return_to=/">'+L('登录后使用云存档','Sign in to use cloud saves')+'</a>';return}
+  if(!response.ok)throw Error();
+  const {slots,account}=await response.json();
+  host.innerHTML='<div class="head"><b>'+L('云存档','Cloud saves')+'</b><small>'+esc(account)+'</small></div><p class="sub">'+L('手动保存到账号，然后在另一台设备读取。','Save to your account, then load on another device.')+'</p>'+slots.map((s,i)=>'<div class="row slot9"><span>'+(i+1)+' · '+(s?s.year+' · '+new Date(s.time).toLocaleString():L('空','Empty'))+'</span>'+btn('cloud9:put'+i,s?L('替换','Replace'):L('保存','Save'))+(s?btn('cloud9:get'+i,L('读取','Load')):'')+'</div>').join('');
+  host.slots=slots
+ }catch{host.textContent=L('云服务暂不可用，本地存档照常使用。','Cloud unavailable. Local saves still work.')}
+}
+let upload9;
+async function cloudAction9(k){
+ const el=$('#cloud9');
+ try{
+  if(k.startsWith('get')){
+   const r=await fetch('/api/worlds/'+k.slice(3),{cache:'no-store'});if(!r.ok)throw Error();
+   const s=await r.json();if(!valid(s))throw Error();
+   pending=s;return confirmLoad()
+  }
+  if(k.startsWith('put')){
+   const i=+k.slice(3),s=el.slots[i];
+   upload9={i,etag:s?.etag||'*'};
+   if(s)return modal(L('替换云存档？','Replace cloud save?'),'<p>'+s.year+' → '+current().year+'</p>','cloud9:confirm',L('替换','Replace'))
+  }
+  const {i,etag}=upload9;upload9=null;
+  dialog.close();
+  const r=await fetch('/api/worlds/'+i,{method:'PUT',headers:{'Content-Type':'application/json','X-Version':etag},body:JSON.stringify(state)});
+  if(r.status===409){toast(L('存档已在其他设备更改，请重新检查','Save changed on another device. Review it first.'));return slots()}
+  if(!r.ok)throw Error();
+  toast(L('已上传到云端','Saved to cloud'));return slots()
+ }catch{toast(L('云操作失败，当前世界不变','Cloud operation failed. Current world unchanged.'))}
+}
 
 function fresh(){return {history:[E.initial()],ids:['OAI','ANT','ms','PATH','sf','cur','SPCX','TSLA','GOOGL','META','NVDA'],metric:'index',span:10}}
 let filter='all',query='',offset=0;let state=fresh(),page=entry7(),sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
@@ -1107,7 +1269,7 @@ function controls(){
  <div class="settingEnd head">${btn('seed','随机种子 · '+current().seed,'ai','')}${btn('help','参数说明','info','')}</div></section>`
 }
 function render(){
- pauseMap();stopSample();renderHeader();$('#hero').hidden=['start','history','market','game','lab','ceo'].includes(page);
+ stop9();pauseMap();stopSample();renderHeader();$('#hero').hidden=['start','history','market','game','lab','ceo'].includes(page);
  if(page!=='game')document.body.classList.remove('immersive');
  const route=routes7[page]?'#'+routes7[page]:'';
  if((route||entry7()!=='start')&&location.hash!==route)history.replaceState(null,'',location.pathname+location.search+route);
@@ -1278,8 +1440,8 @@ function help(){
  <h3>Run a company</h3><p>In CEO, take over a company or start your own. Target 50% growth in five years and a nonnegative final margin. Shorter terms use equivalent compound growth. Advancing in Overview or Town also uses a year of your term.</p>
  <h3>Change the world</h3><p>Adjust assumptions in Overview or try an event from More. Use AI Lab to ask about results or compare an alternative future.</p>
  <h3>What the numbers mean</h3><p>145 starting companies across 15 sectors. Reported results through FY2025 are mixed with estimates. Annual revenue backtests do not validate simulated deals, AI strategies or social changes. Results are scenarios. See More → Backtests for historical errors.</p>
- <h3>Continue on another device</h3><p>Choose Saves, export a JSON file and import it on your other device. Keep the file private if it contains custom scenarios.</p></div>`);
- modal('模型说明 · V8',`<div class="copy">
+ <h3>Continue on another device</h3><p>Choose Saves. Use a cloud slot on the signed-in site or move a JSON file between devices. Keep the file private if it contains custom scenarios.</p></div>`);
+ modal('模型说明 · V9',`<div class="copy">
  <h3>CEO</h3><p>${L('任期目标为五年营收增长 50% 且期末盈利或持平。剩余不足五年按等效年增长率折算。每年可解锁一项技术，先完成同一行左侧项目。专项预算上限为营收的 2% 至 6%，与常规策略成本分开。能力值限制在 0 至 100。招聘、客户与合规议题均为模拟假设。同种子对照只改变本年决策。通过其他页面推进也会消耗任期。','Grow revenue by 50% in five years and break even by the deadline. Shorter terms use equivalent compound growth. Unlock one technology per year, left before right. Projects have a 2–6% budget separate from strategy costs. Traits cap at 100. Hiring and contracts are simulated. The control holds the seed constant. Time advances across all views.')}</p>
  <h3>数据与范围</h3><p>这是 2026 至 2046 年的假设实验。145 家公司分属 15 个主要行业。参照 <a href="https://www.nasdaq.com/docs/global-indexes/NDX" target="_blank" rel="noopener">2026 年 11 月 2 日 Nasdaq-100 名单</a>，Alphabet 两种股票合并为一家公司。扩展样本包含前沿模型、金融和工业企业，独立模拟部分品牌。每家公司归入一个主业，未拆分集团分部和交叉持股。</p>
  <p>开局采用 133 家公司 FY2025 的营收，12 家沿用假设。模型用历史增长校准需求，结合实际营业利润率、现金及美国就业统计初始化。改写入场营收后，该公司改用行业增长假设。技术评分、交易、政策与社会反应仍为情景设定。</p>
@@ -1307,10 +1469,10 @@ function csv(){
 }
 async function slots(){
  const auto=await save(),backup=await readSlot('backup');
- modal('模拟存档',`<div class="copy"><h3>${current().year} 年 · ${scenario(current().p)}</h3><p>${auto?'当前进度已自动保存到本浏览器。可另存一个检查点，重新开始后仍可读取。':'此浏览器无法自动保存，可导出年度数据。'}</p></div>
+ modal('模拟存档',`<div id="cloud9"></div><div class="copy"><h3>${current().year} 年 · ${scenario(current().p)}</h3><p>${auto?'当前进度已自动保存到本浏览器。可另存一个检查点，重新开始后仍可读取。':'此浏览器无法自动保存，可导出年度数据。'}</p></div>
  <div class="block row">${btn('checkpoint',backup?'覆盖检查点':'保存检查点','save','btn primary',auto?'':'disabled')}${backup?btn('load','读取 '+backup.history.at(-1).year+' 年检查点'):''}</div>
  <div class="block row">${btn('csv','导出年度数据 CSV','log')}${btn('export','导出存档 JSON','save')}</div>
- <label class="field">从 JSON 恢复，确认后覆盖当前进度<input style="padding:9px" id="import" type="file" accept=".json,application/json"></label><p class="sub" id="importMsg"></p>`)
+ <label class="field">从 JSON 恢复，确认后覆盖当前进度<input style="padding:9px" id="import" type="file" accept=".json,application/json"></label><p class="sub" id="importMsg"></p>`);cloud9()
 }
 const knownIds=new Set(E.initial().companies.map(c=>c.id));
 function valid6(w){
@@ -1319,10 +1481,10 @@ function valid6(w){
  (!t||o&&t.id===o.id&&Number.isFinite(t.baseline)&&Number.isFinite(t.margin)&&Number.isInteger(t.tech)&&t.tech>=-1&&t.tech<6&&typeof t.hire==='boolean'&&(!t.hire||byId(w,t.peer))&&typeof t.respond==='boolean'&&['client','privacy','labor'].includes(t.issue)&&Object.hasOwn(E.strategies,t.strategy)&&Number.isInteger(t.cost)&&t.cost>=0&&t.cost<=6)&&
  w.companies.every(c=>!c.tech6||Array.isArray(c.tech6)&&new Set(c.tech6).size===c.tech6.length&&c.tech6.every(i=>Number.isInteger(i)&&i>=0&&i<6))
 }
-function valid(s){
+function valid(s,firstYear=E.start){
  let number=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
  const keys=(p,o)=>p&&Object.keys(o).length===Object.keys(p).length&&Object.keys(o).every(k=>Object.hasOwn(p,k));
- return s&&(!s.career||Number.isInteger(s.career.year)&&number(s.career.goal,0,1e22))&&Object.hasOwn(metrics,s.metric)&&typeof s.metric==='string'&&[5,10,20].includes(s.span)&&Array.isArray(s.history)&&s.history.length>0&&s.history.length<=21&&s.history.every((w,i)=>w.year===E.start+i&&[w.ai,w.local,w.cost,w.adopt].every(v=>number(v,0,1))&&[w.robot,w.physical,w.wage,w.white,w.blue,w.buy,w.unrest,w.build,w.software,w.ban].every(Number.isFinite)&&Number.isInteger(w.ban)&&w.ban>=0&&w.ban<=2&&(!w.transactions||Array.isArray(w.transactions)&&w.transactions.every(t=>['收购','合并','合作','破产'].includes(t.kind)&&byId(w,t.seller)&&(t.kind==='破产'?!t.buyer:byId(w,t.buyer)&&(t.kind==='合作'||number(t.retained,0,1e20)&&number(t.cost,0,1e20)))))&&Array.isArray(w.events)&&w.events.every(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'))&&(!w.shock||!!cleanShock(w.shock))&&Number.isInteger(w.seed)&&number(w.seed,0,999999)&&keys(w.p,E.params)&&Object.entries(w.p).every(([k,v])=>number(v,0,k==='cost'?80:100))&&(!w.applied||(keys(w.applied,E.params)&&Object.values(w.applied).every(v=>number(v,0,100))&&Number.isInteger(w.appliedSeed)))&&Array.isArray(w.companies)&&valid6(w)&&w.companies.length>=145&&w.companies.length<=500&&new Set(w.companies.map(c=>c.id)).size===w.companies.length&&w.companies.every(c=>(!c.vintage||c.vintage===2025&&typeof c.ticker==='string'&&Object.hasOwn(directory,c.ticker))&&(!c.lag||Array.isArray(c.lag)&&c.lag.length===3&&c.lag.every(v=>number(v,1e-20,1e20))&&number(c.refGrowth,0,100))&&(!c.bid||Array.isArray(c.bid)&&c.bid.length===3&&c.bid.every(x=>number(x,0,1e40)))&&(!c.exposurePair||Array.isArray(c.exposurePair)&&c.exposurePair.length===2&&c.exposurePair.every(x=>number(x,0,1)))&&(!c.owner||byId(w,c.owner))&&(!c.ally||byId(w,c.ally))&&!c.launch8&&!c.project5&&typeof c.id==='string'&&(knownIds.has(c.id)||/^u[0-9]+$/.test(c.id))&&typeof c.group==='string'&&typeof c.decision==='string'&&typeof c.strategy==='string'&&(!c.reason||['被收购','并入','破产'].includes(c.reason))&&Object.hasOwn(groupLabels,c.group)&&Object.hasOwn(E.strategies,c.decision)&&[c.pressure,c.digit,c.automation].every(x=>number(x,0,1))&&[c.margin,c.cash,c.priceIndex,c.costIndex].every(Number.isFinite)&&(!c.route||Array.isArray(c.route)&&c.route.every(x=>number(x,0,1)))&&typeof c.name==='string'&&typeof c.sector==='string'&&c.name.length<=28&&Number.isInteger(c.first)&&Number.isInteger(c.rank)&&(!c.prev||Number.isInteger(c.prev))&&(!c.exit||Number.isInteger(c.exit))&&number(c.rev,0,1e20)&&number(c.base,.001,1e6)&&number(c.health,0,100)&&(c.rate===null||number(c.rate,-100,1e7))&&Object.hasOwn(E.strategies,c.strategy)&&Object.keys(E.traits).every(k=>number(c[k],0,100))&&c.parts&&Object.entries(c.parts).every(([k,v])=>/^[\u4e00-\u9fa5A-Za-z ]+$/.test(k)&&Number.isFinite(v))))&&Array.isArray(s.ids)&&s.ids.length>=1&&s.ids.length<=12&&s.ids.every(id=>byId(s.history.at(-1),id));
+ return s&&(!s.career||Number.isInteger(s.career.year)&&number(s.career.goal,0,1e22))&&Object.hasOwn(metrics,s.metric)&&typeof s.metric==='string'&&[5,10,20].includes(s.span)&&Array.isArray(s.history)&&s.history.length>0&&s.history.length<=21&&s.history.every((w,i)=>w.year===firstYear+i&&[w.ai,w.local,w.cost,w.adopt].every(v=>number(v,0,1))&&[w.robot,w.physical,w.wage,w.white,w.blue,w.buy,w.unrest,w.build,w.software,w.ban].every(Number.isFinite)&&Number.isInteger(w.ban)&&w.ban>=0&&w.ban<=2&&(!w.transactions||Array.isArray(w.transactions)&&w.transactions.every(t=>['收购','合并','合作','破产'].includes(t.kind)&&byId(w,t.seller)&&(t.kind==='破产'?!t.buyer:byId(w,t.buyer)&&(t.kind==='合作'||number(t.retained,0,1e20)&&number(t.cost,0,1e20)))))&&Array.isArray(w.events)&&w.events.every(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'))&&(!w.shock||!!cleanShock(w.shock))&&Number.isInteger(w.seed)&&number(w.seed,0,999999)&&keys(w.p,E.params)&&Object.entries(w.p).every(([k,v])=>number(v,0,k==='cost'?80:100))&&(!w.applied||(keys(w.applied,E.params)&&Object.values(w.applied).every(v=>number(v,0,100))&&Number.isInteger(w.appliedSeed)))&&Array.isArray(w.companies)&&valid6(w)&&w.companies.length>=145&&w.companies.length<=500&&new Set(w.companies.map(c=>c.id)).size===w.companies.length&&w.companies.every(c=>(!c.vintage||c.vintage===2025&&typeof c.ticker==='string'&&Object.hasOwn(directory,c.ticker))&&(!c.lag||Array.isArray(c.lag)&&c.lag.length===3&&c.lag.every(v=>number(v,1e-20,1e20))&&number(c.refGrowth,0,100))&&(!c.bid||Array.isArray(c.bid)&&c.bid.length===3&&c.bid.every(x=>number(x,0,1e40)))&&(!c.exposurePair||Array.isArray(c.exposurePair)&&c.exposurePair.length===2&&c.exposurePair.every(x=>number(x,0,1)))&&(!c.owner||byId(w,c.owner))&&(!c.ally||byId(w,c.ally))&&!c.launch8&&!c.project5&&typeof c.id==='string'&&(knownIds.has(c.id)||/^u[0-9]+$/.test(c.id))&&typeof c.group==='string'&&typeof c.decision==='string'&&typeof c.strategy==='string'&&(!c.reason||['被收购','并入','破产'].includes(c.reason))&&Object.hasOwn(groupLabels,c.group)&&Object.hasOwn(E.strategies,c.decision)&&[c.pressure,c.digit,c.automation].every(x=>number(x,0,1))&&[c.margin,c.cash,c.priceIndex,c.costIndex].every(Number.isFinite)&&(!c.route||Array.isArray(c.route)&&c.route.every(x=>number(x,0,1)))&&typeof c.name==='string'&&typeof c.sector==='string'&&c.name.length<=28&&Number.isInteger(c.first)&&Number.isInteger(c.rank)&&(!c.prev||Number.isInteger(c.prev))&&(!c.exit||Number.isInteger(c.exit))&&number(c.rev,0,1e20)&&number(c.base,.001,1e6)&&number(c.health,0,100)&&(c.rate===null||number(c.rate,-100,1e7))&&Object.hasOwn(E.strategies,c.strategy)&&Object.keys(E.traits).every(k=>number(c[k],0,100))&&c.parts&&Object.entries(c.parts).every(([k,v])=>/^[\u4e00-\u9fa5A-Za-z ]+$/.test(k)&&Number.isFinite(v))))&&Array.isArray(s.ids)&&s.ids.length>=1&&s.ids.length<=12&&s.ids.every(id=>byId(s.history.at(-1),id));
 }
 let pending;
 function advance(n){
@@ -1337,12 +1499,14 @@ async function action(str){
  case 'plan8':return open8(+k);
  case 'match8':return pair8([...matches8[+k]]);
  case 'use8':{
-  const list=[...base8(byId(w,duel7.ids[player8])),...library8[player8]];
+  const list=[...base8(byId(matchWorld9(),duel7.ids[player8])),...library8[player8]];
   plans8[player8]=k==='none'?null:E.plan8(list[+k]);dialog.close();return start7()
  }
  case 'coach8':return coach8();
  case 'generate8':case 'copy8':case 'parse8':return respond8(a);
  case 'menu7':return menu7();
+ case 'film9':return filmAction9(k);
+ case 'cloud9':return cloudAction9(k);
  case 'race':return race7();
  case 'again':return start7();
  case 'office':dialog.close();return act6(k);
@@ -1361,7 +1525,7 @@ async function action(str){
  case 'go':return advance(+k);
  case 'back':toast('已回退至 '+(w.year-1)+' 年');if(state.history.length>1){state.history.pop();if(state.career?.year>=current().year)delete state.career;state.ids=state.ids.filter(id=>byId(current(),id));if(!state.ids.length)state.ids=['ms']}break;
  case 'reset':return modal('重新开始？','<div class="copy"><p>将回到 2026 年的初始公司和默认参数。当前进度与新增公司会被清除，已保存的检查点会保留。</p></div>','restart','重新开始');
- case 'restart':filter='all';query='';offset=0;state=fresh();world5.id='TSLA';testId='';other='席位危机';page='home';sort='rev';dir=-1;break;
+ case 'restart':invite9=null;filter='all';query='';offset=0;state=fresh();world5.id='TSLA';testId='';other='席位危机';page='home';sort='rev';dir=-1;break;
  case 'scenario':return modal('选择世界情景',`<p class="sub" style="margin-bottom:15px">从 ${w.year} 年开始应用，已结算的结果保持不变。</p>`+Object.entries(presetNotes).map(([name,t])=>btn('preset:'+name,`<span><b>${name}</b><span class="sub">${t}</span></span>${scenario(w.p)===name?ico('tick'):''}`,'','choice '+(scenario(w.p)===name?'on':''))).join(''));
  case 'preset':w.p=E.settings(k);if(page==='compare'&&k===other)other=k==='均衡演进'?'席位危机':'均衡演进';break;
  case 'defaults':w.p=E.settings('均衡演进');break;
@@ -1380,7 +1544,7 @@ async function action(str){
  case 'applyShock':return inspectShock(true);
  case 'removeShock':delete w.shock;break;
  case 'prevpage':case 'nextpage':offset=Math.max(0,offset+(a==='prevpage'?-15:15));table(w.year===E.start?E.step(w):null);$('#table').scrollIntoView();return;
- case 'restore':if(valid(pending)){state=pending;world5.id=current().office6?.id||'TSLA';page='home';offset=0;filter='all';query='';toast('已恢复存档')}pending=null;break;
+ case 'restore':if(valid(pending)){invite9=null;state=pending;world5.id=current().office6?.id||'TSLA';page='home';offset=0;filter='all';query='';toast('已恢复存档')}pending=null;break;
  case 'csv':return csv();
  case 'export':return download('FutureRivals-'+w.year+'.json',JSON.stringify(state),'application/json');
  case 'span':state.span=+k;save();return refresh();
@@ -1400,7 +1564,7 @@ async function action(str){
  }
  dialog.close();save();render();
 }
-function confirmLoad(){modal('读取存档？',`<div class="copy"><p>将用 ${pending.history.at(-1).year} 年的存档替换当前进度。</p></div>`,'restore','读取')}
+function confirmLoad(){modal(L('读取存档？','Load save?'),`<div class="copy"><p>${L('当前进度将替换为存档年份 ','Replace current progress with the saved world from ')}${pending.history.at(-1).year}?</p></div>`,'restore',L('读取','Load'))}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b&&!b.disabled){if(page==='market'&&!b.dataset.act.startsWith('map:'))pauseMap();action(b.dataset.act)}if(e.target===dialog){let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 document.addEventListener('keydown',e=>{if(e.target.matches('tr[data-act],g[data-act]')&&['Enter',' '].includes(e.key)){e.preventDefault();action(e.target.dataset.act)}});
 document.addEventListener('submit',e=>e.preventDefault());
@@ -1423,9 +1587,11 @@ document.addEventListener('change',async e=>{
  if(t.id==='other'){other=t.value;render()}
  if(t.id==='compareN'){compareN=+t.value;render()}
  if(t.id==='strategy')$('#strategyNote').textContent=E.strategies[t.value][1];
+ if(t.id==='file9'&&t.files.length){if(t.files[0].size>3000000)return toast('File too large');return join9(await t.files[0].text(),true)}
  if(t.id==='import'&&t.files.length){
   try{if(t.files[0].size>16000000)throw Error();let s=JSON.parse(await t.files[0].text());if(!valid(s))throw Error();pending=s;confirmLoad()}catch{if($('#importMsg'))$('#importMsg').textContent='存档格式不兼容或内容不完整，请重新选择。'}
  }
 });
-setupEnglish();readSlot('auto').then(saved=>{try{if(saved&&valid(saved))state=saved}catch{}if(current().office6)world5.id=current().office6.id;mk.index=current().year-2026;render();resumeLogin()});
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#challenge='))join9(location.hash)});
+setupEnglish();readSlot('auto').then(saved=>{try{if(saved&&valid(saved))state=saved}catch{}if(current().office6)world5.id=current().office6.id;mk.index=current().year-2026;if(location.hash.startsWith('#challenge='))return join9(location.hash);render();resumeLogin()});
 })();

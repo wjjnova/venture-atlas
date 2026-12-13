@@ -423,7 +423,63 @@ const Engine = (() => {
   slowdown:{title:'Demand shock',demand:-7,robot:0,ai:0,reg:0,trust:-5},
   mandate:{title:'AI oversight order',reg:30,trust:-15,demand:0,robot:0,ai:0}
  };
- function duel(w,ids,plans,preset='live'){
+  // Each rate applies to last year's revenue. Scaling it back to the opening
+ // revenue makes the annual terms additive even after M&A and compounding.
+ function explain9(rows,j){
+  const start=rows[0],totals=new Map(),last=new Map(),gaps=[0];
+  function add(map,key,i,v){
+   if(!map.has(key))map.set(key,[0,0]);
+   map.get(key)[i]+=v
+  }
+  for(let t=1;t<=j;t++){
+   const pair=rows[t];
+   gaps.push(100*(pair[0].rev/start[0].rev-pair[1].rev/start[1].rev));
+   pair.forEach((c,i)=>{
+    const scale=rows[t-1][i].rev/start[i].rev;
+    for(const [key,value] of Object.entries(c.parts)){
+     add(totals,key,i,value*scale);
+     if(t===j)add(last,key,i,value*scale)
+    }
+   })
+  }
+  const ordered=map=>[...map].map(([key,[left,right]])=>({key,left,right,delta:left-right})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const gap=gaps[j],change=gap-(gaps[j-1]||0);
+  let swing=1,crossover=0;
+  for(let t=1;t<=j;t++){
+   if(Math.abs(gaps[t]-gaps[t-1])>Math.abs(gaps[swing]-gaps[swing-1]))swing=t;
+   if(t>1&&gaps[t]*gaps[t-1]<0)crossover=t
+  }
+  return {gap,change,totals:ordered(totals),last:ordered(last),gaps,turn:crossover||swing,crossover}
+ }
+
+ // Link challenges replay standard worlds. Edited rosters travel in a file.
+ function challenge9(w,ids,plans,preset,side){
+  if(![0,1].includes(side))throw Error('side');
+  const plain=initial();
+  const canonical=run(plain,w.year-start).at(-1);
+  canonical.seed=w.seed;canonical.p=w.p;
+  const custom=JSON.stringify(canonical)!==JSON.stringify(w);
+  return {v:9,year:w.year,seed:w.seed,p:w.p,ids,side,preset,plans:ids.map((_,i)=>{
+   const a=plans[i];return a?plan8({...a,name:'Match plan',reason:''}):null
+  }),...(custom?{snapshot:w}:{})}
+ }
+ function read9(x,check){
+  if(!x||x.v!==9||![0,1].includes(x.side)||!Number.isInteger(x.year)||x.year<start||x.year>=end||
+    !Array.isArray(x.ids)||x.ids.length!==2||!Array.isArray(x.plans)||x.plans.length!==2||
+    !Number.isInteger(x.seed)||x.seed<0||x.seed>999999||typeof x.preset!=='string'||
+    !x.p||Object.keys(x.p).length!==Object.keys(params).length||
+    !Object.keys(params).every(k=>Number.isFinite(x.p[k])&&x.p[k]>=0&&x.p[k]<=(k==='cost'?80:100)))throw Error('Match data');
+  const w=x.snapshot||run(initial(),x.year-start).at(-1);
+  if(x.snapshot&&(!check||!check(w)||w.year!==x.year))throw Error('World');
+  w.p=x.p;w.seed=x.seed;
+  const plans=x.plans.map(p=>p===null?null:plan8({...p,name:'Match plan',reason:''}));
+  const rows=duel(w,x.ids,plans,x.preset),i=x.side;
+  const target=100*(rows.at(-1)[i].rev/rows[0][i].rev-1);
+  return {w,ids:x.ids,plans,preset:x.preset,side:i,target}
+ }
+
+
+ function duel(w,ids,plans,preset='live',quiet=false){
   if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>w.companies.some(c=>c.id===id&&!c.dead&&c.rev>0)))throw Error('Select two active companies');
   const copy=structuredClone(w);
   if(Object.hasOwn(events8,preset))copy.shock={...events8[preset]};
@@ -437,11 +493,13 @@ const Engine = (() => {
    c.strategy=p.move;
    c.launch8={channel:p.channel,cost:p.cost,start:w.year+1}
   });
-  return run(copy,Math.min(5,end-w.year)).map(v=>ids.map(id=>v.companies.find(c=>c.id===id)))
+  const frames=[copy];
+  for(let t=0;t<Math.min(5,end-w.year);t++)frames.push(step(frames.at(-1),null,null,quiet));
+  return frames.map(v=>ids.map(id=>v.companies.find(c=>c.id===id)))
  }
 
 
- function step(w,cut=null,board=null){
+ function step(w,cut=null,board=null,quiet=false){
   const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
 
   const year=w.year+1,events=[],live=w.companies.filter(c=>!c.dead),p=w.p;
@@ -493,7 +551,7 @@ const Engine = (() => {
     '责任与合规':reg*(moat-.65)*liability*13,
     '社会与政策':-(blocked?4+4*exposure:0)-(x.strike?manual*9:0)-(x.boycott?consumer*automation*10:0)-(w.ban&&w.target==='blue'&&builders[c.id]?6:0),
     '合作收益':ally?1.8:0,
-    '执行波动':noise(w,c.id)*(c.rev<20?6:3.5)+noise(w,'market'+g)*2.2
+    '执行波动':quiet?0:noise(w,c.id)*(c.rev<20?6:3.5)+noise(w,'market'+g)*2.2
    };
    let rate=sum(Object.values(parts));if(rate< -80){parts['合同保底']=-80-rate;rate=-80}
    const basic=c.rev*(1+rate/100);
@@ -579,7 +637,7 @@ const Engine = (() => {
   return tx
  }
  function run(w,n){let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
- return {events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+ return {explain9,challenge9,read9,events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 

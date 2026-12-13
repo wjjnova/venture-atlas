@@ -52,4 +52,16 @@ Start with Tesla vs Ford, Anthropic vs OpenAI or NVIDIA vs AMD. Take either side
 
 A plan selects a persistent operating strategy, a launch expense of 2%, 4% or 6% of first-year revenue and one advantage in customer bids. Production, compliance and distribution advantages decay. Research starts in the second year. The AI proposes combinations and explains them. Only those three recognized mechanics affect the engine. The names and narratives do not independently change outcomes. All coefficients are game assumptions. See [desktop setup](desktop/README.md) for OAuth and compatible APIs.
 
-Use an English or Chinese browser interface on mobile or desktop. The app manifest and touch icon support home-screen shortcuts. Hosting and desktop storage are separate. No multiplayer account or cloud save service is included.
+Use an English or Chinese browser interface on mobile or desktop. The app manifest and touch icon support home-screen shortcuts. Hosting and desktop storage are separate.
+
+## V9 · Explain a win
+
+Select **Run match**. The chart starts both companies at zero cumulative revenue growth. Choose a year to pause. **Turning point** finds the last lead reversal. If neither side overtakes the other, **Biggest swing** finds the largest absolute annual change in the gap.
+
+**Show the math** attributes the gap to measured inputs and game assumptions. Each annual rate component in percentage points is multiplied by the previous year's revenue divided by opening revenue. Left minus right gives its contribution to the gap. Contributions reconcile before rounding. These are accounting contributions within the model. Interactions mean that removing a factor can change other factors in later years.
+
+The no-shock run removes only execution shocks. **Try 24 seeds** uses the starting seed plus multiples of 7919 modulo one million. These counts describe sensitivity within this model. See the historical error report for separate revenue backtests.
+
+**Challenge a friend** locks the starting conditions and rival plan. Send the link or load it through **More → Open a challenge**. A modified world travels as a JSON file containing its current roster and events. Review before sharing. Challenge scores are recomputed locally. No game server adjudicates the match.
+
+**Saves** offers three manual cloud slots per signed-in account on the hosted version. Local autosaves stay on the device. The server requires a trusted gateway that strips client identity headers and supplies authenticated user IDs, plus an R2 binding named SAVES. Never expose the worker directly without this gateway. Run the local export and packaging steps above before `node build.cjs`. Run `node replay.test.cjs` and `node cloud.test.cjs` to check attribution, challenges, account isolation and conditional writes.

@@ -35,3 +35,7 @@ The server listens only on this computer. Use the online edition on a phone. Sav
 安装 Node.js 22 或以上版本，解压后双击 Start.cmd，或在解压目录中运行 `node launch.cjs`。右上角可以切换到中文。在对决中为任一方选择策略，双方也可共用一台设备轮流操作。首年事件只影响该场对决，主存档不变。
 
 选择「选择策略 → 请 AI 出谋划策」，可通过 ChatGPT OAuth 登录，或按上方示例配置兼容 API。请求可能产生费用。也可以复制提示词并粘贴模型回复。存档通过 JSON 文件在设备间转移。
+
+## V9 replay
+
+Select any year, inspect **Show the math**, or compare 24 seeds. Use **More → Open a challenge** to paste a challenge code or load a match file. Desktop saves are local. Transfer worlds to the hosted app using JSON to access manual cloud slots.
