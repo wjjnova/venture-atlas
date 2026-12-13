@@ -447,3 +447,41 @@ dialog summary{cursor:pointer;margin-top:14px}#modelNote{color:var(--green);marg
 @media(prefers-reduced-motion:reduce){.race7 i{transition:none}}
 @media(max-width:560px){.art7 canvas{height:69%}.team7{max-width:100%}.match7 .player7{min-width:0}.duel7 h1{max-width:94%}.bar nav button{font-size:clamp(.76rem,3.5vw,.88rem)}}
 @media(max-width:360px){.team7 .brand5,.team7 .logo{display:none}}
+
+.brand img{display:block;border-radius:22%}
+.team7{min-height:48px}
+.player7{min-width:0}
+.plan8{color:#e4f5ff;border:1px solid #a2cde759;border-radius:20px;background:#102947cc;font-size:.86rem;min-height:36px;padding:6px 14px;margin-top:10px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.plan8:hover,.plan8.has8{color:var(--p);border-color:var(--p)}
+.presets8{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px auto 0}
+.presets8 button{border-radius:22px;padding:8px 14px;font-size:.84rem;color:var(--muted);background:var(--soft)}
+.presets8 .selected8,.presets8 button:hover{color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.coach8 .pick6{margin:5px 0}
+.coach8 .pick6 small,.coach8 p{display:block;font-size:.85rem;color:var(--muted);margin:6px 0}
+.coach8 .pick6 b{font-size:1rem}
+.coach8 .pick6 em{font-size:1rem}
+.coach8 .row,.coach8 details,.coach8 h3{margin:15px 0}
+.coach8 textarea{display:block;width:100%;padding:12px;margin:12px 0;border-radius:9px;font:inherit;color:inherit}
+.coach8 summary{cursor:pointer;color:var(--green)}
+.coach8 #notice8{color:var(--green)}
+#advisor8:not(:empty){border-top:1px solid var(--line);padding-top:14px}
+.recap8{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.recap8 p{background:var(--soft);border-radius:12px;padding:9px 16px;overflow-wrap:anywhere}
+.recap8 b{color:var(--ink)}
+#after7{overflow-wrap:anywhere}
+.duel7 .control7{padding:21px 14px}
+.duel7 .skyline7{padding-top:clamp(25px,4vh,46px);padding-bottom:22px}
+.duel7 .match7{margin-top:clamp(38px,6vh,75px)}
+@media(max-width:610px){
+ .brand img{width:28px;height:28px}.bar nav button{min-height:44px}
+ .plan8{font-size:.8rem;padding:6px 8px;min-height:42px}
+ .plan8 svg{width:14px}.presets8{gap:5px}.presets8 button{font-size:.75rem;padding:8px 9px;min-height:40px}
+ .duel7 .stage7 .avatar5{width:78px}.duel7 .stage7{margin-bottom:18px}
+ .duel7 .skyline7{padding:23px 8px 16px}.duel7 .control7{padding:15px 12px}
+ .duel7 .presets8{margin-top:10px}.duel7 h1{font-size:clamp(18px,5.3vw,27px)}
+ .coach8 .row button,.coach8 .btn{min-height:44px;white-space:normal}
+ .coach8 input,.coach8 textarea,.coach8 select,.team7 select{font-size:16px!important}
+ .duel7 .num7{font-size:.85rem}.coach8 .row{gap:8px}
+ .menu7 .btn{overflow-wrap:anywhere;white-space:normal}
+}
+@media(max-width:390px){.brand img{width:22px;height:22px}.tools .lang5{font-size:.8rem}.team7{gap:3px}.plan8{padding:5px}.plan8 svg{display:none}}

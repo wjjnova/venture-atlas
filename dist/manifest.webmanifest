@@ -1,0 +1,20 @@
+{
+  "name": "Future Rivals · 未来商战",
+  "short_name": "Future Rivals",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101d36",
+  "theme_color": "#101d36",
+  "icons": [
+    {
+      "src": "rivals.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "rivals.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -405,6 +405,42 @@ const Engine = (() => {
  }
 
 
+ // A one-time launch expense buys a competitive advantage, never a fixed result.
+ const moves8=['efficiency','agent','moat','local','price','balanced'];
+ const channels8=['scale','trust','distribution','research'];
+ function plan8(x){
+  if(!x||!moves8.includes(x.move)||!channels8.includes(x.channel)||![2,4,6].includes(x.cost)||
+    typeof x.name!=='string'||!x.name.trim()||x.name.length>55||typeof x.reason!=='string'||x.reason.length>260) throw Error('Invalid strategy');
+  return {name:x.name.trim(),reason:x.reason,move:x.move,channel:x.channel,cost:x.cost}
+ }
+ function ideas8(raw){
+  const a=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
+  if(!Array.isArray(a)||!a.length||a.length>3)throw Error('Expected 1–3 strategies');
+  return a.map(plan8)
+ }
+ const events8={
+  robotics:{title:'Robotics breakthrough',robot:20,ai:0,reg:0,trust:5,demand:0},
+  slowdown:{title:'Demand shock',demand:-7,robot:0,ai:0,reg:0,trust:-5},
+  mandate:{title:'AI oversight order',reg:30,trust:-15,demand:0,robot:0,ai:0}
+ };
+ function duel(w,ids,plans,preset='live'){
+  if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>w.companies.some(c=>c.id===id&&!c.dead&&c.rev>0)))throw Error('Select two active companies');
+  const copy=structuredClone(w);
+  if(Object.hasOwn(events8,preset))copy.shock={...events8[preset]};
+  else if(preset!=='live'){
+   if(!Object.hasOwn(presets,preset))throw Error('Unknown scenario');
+   copy.p=settings(preset)
+  }
+  ids.forEach((id,i)=>{
+   if(!plans[i])return;
+   const c=copy.companies.find(c=>c.id===id),p=plan8(plans[i]);
+   c.strategy=p.move;
+   c.launch8={channel:p.channel,cost:p.cost,start:w.year+1}
+  });
+  return run(copy,Math.min(5,end-w.year)).map(v=>ids.map(id=>v.companies.find(c=>c.id===id)))
+ }
+
+
  function step(w,cut=null,board=null){
   const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
 
@@ -412,12 +448,14 @@ const Engine = (() => {
   const t=technology(w,live,events),x={...t,...society(w,t,live,events)};
   const {reg,adopt,ai,local,physical}=x,force=ai*adopt*(1-.62*x.cost),groups={},old=new Map(w.companies.map(c=>[c.id,c]));
   const entrants=live.map(c=>{
+   const launch=c.launch8,liveAge=launch?year-launch.start:-1;
+   const spend=liveAge===0?launch.cost:0;
    const project=c.project5,age=project?year-project.start:-1;
    if(project&&age===project.lag)c={...c,agent:clamp(c.agent+project.agent),seat:clamp(c.seat+project.seat)};
    const g=c.group,[,knowledge,manual,consumer,liability,baseline,marginBase]=sectors[g];
    const digital=['saas','security'].includes(g),model=g==='model',exposure=digital?1:g==='cloud'?.33:g==='internet'?.23:.05;
    const a=choose(c,x),ally=c.until>=year&&!old.get(c.ally)?.dead&&old.has(c.ally)?c.ally:null;
-   const investment=(board?.id===c.id?board.cost:0)+(age===0?project.cost:0)+(({agent:2,price:1.8,local:1.5,moat:1.2,efficiency:1.5})[a]||0);
+   const investment=spend+(board?.id===c.id?board.cost:0)+(age===0?project.cost:0)+(({agent:2,price:1.8,local:1.5,moat:1.2,efficiency:1.5})[a]||0);
    const blocked=w.ban>0&&(w.target==='white'?knowledge>.72:manual>.6);
    const deploy=blocked?.12:1;
    const agent=c.agent+(100-c.agent)*unit(.018+.064*ai+(a==='agent'?.19:0)+(ally?.06:0));
@@ -460,7 +498,12 @@ const Engine = (() => {
    let rate=sum(Object.values(parts));if(rate< -80){parts['合同保底']=-80-rate;rate=-80}
    const basic=c.rev*(1+rate/100);
    // Generalized customer cost includes price, task failure, integration and compliance.
-   const utility=(board?.id===c.id?board.bonus:0)+1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
+   // Finite sector budgets redistribute through the existing choice model.
+   const fit8=!launch?0:({scale:.3+.45*manual+.25*physical,trust:.25+.45*reg+.3*liability,
+    distribution:.45+.35*consumer+.2*(x.buy/100),research:.25+.45*knowledge+.30*adopt})[launch.channel];
+   const maturity=!launch?0:launch.channel==='research'?(liveAge===0?0:1.35):.86**liveAge;
+   const edge=launch?.cost ? Math.sqrt(launch.cost/4)*.39*fit8*maturity*(1-.4*pressure):0;
+   const utility=edge+(board?.id===c.id?board.bonus:0)+1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
    const contest=unit((.06+.28*p.rivalry/100)*(.92-.5*moat+.46*force*c.risk/100));
    const attraction=weight(basic,utility);
    const candidate={...c,bid:[basic,contest,attraction],exposurePair,procurement,route,ally,decision:a,prev:c.rank,pressure,digit,automation,agent,local:fit,seat,data,record,priceIndex,costIndex,parts};
@@ -536,7 +579,7 @@ const Engine = (() => {
   return tx
  }
  function run(w,n){let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
- return {agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+ return {events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 

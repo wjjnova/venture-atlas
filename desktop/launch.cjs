@@ -20,7 +20,7 @@ function newAttempt(config,index){
  let a={state:rand(),nonce:rand(),verifier:rand(),expires:Date.now()+600000,account};
  const params=new URLSearchParams({
   client_id:account?.id||'dynamic_agent_client',ext_agent_host_id:config.host,
-  ...(!account?{agent_name_hint:'Venture Atlas'}:{}),
+  ...(!account?{agent_name_hint:'Future Rivals'}:{}),
   response_type:'code',redirect_uri:callback,
   scope:'openid profile email offline_access resource.invoke '+direct,resource:api,
   state:a.state,nonce:a.nonce,code_challenge_method:'S256',
@@ -105,8 +105,25 @@ async function readStream(body){
  }
  throw Error('incomplete')
 }
-const allowed=['research/metrics.csv', 'research/predictions.csv', 'v1/index.html', 'v1/app.js', 'v1/city.js', 'v1/engine.js', 'v1/style.css','index.html','style.css','app.js','history.js','engine.js','city.js','sampling.js'];
-const mime={csv:"text/csv",html:'text/html',css:'text/css',js:'text/javascript'};
+// Only the local operator can configure this endpoint. Browser requests carry no keys.
+async function provider8(prompt,env=process.env,request=fetch){
+ if(typeof prompt!=='string'||!prompt.trim()||prompt.length>8000)throw Error('prompt');
+ const model=env.RIVALS_MODEL;
+ if(!model||!env.RIVALS_ENDPOINT)throw Error('setup');
+ const url=new URL(env.RIVALS_ENDPOINT);
+ const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+ if(url.username||url.password||url.search||url.hash||!(url.protocol==='https:'||local&&url.protocol==='http:'))throw Error('setup');
+ const headers={'Content-Type':'application/json'};
+ if(env.RIVALS_API_KEY)headers.Authorization='Bearer '+env.RIVALS_API_KEY;
+ const response=await request(url,{method:'POST',redirect:'error',headers,signal:AbortSignal.timeout(90000),body:JSON.stringify({model,messages:[{role:'user',content:prompt}],stream:false})});
+ if(!response.ok)throw Error('provider');
+ const text=(await response.json()).choices?.[0]?.message?.content;
+ if(typeof text!=='string'||!text||text.length>16000)throw Error('provider');
+ return text
+}
+
+const allowed=['rivals.svg','rivals.png','manifest.webmanifest','research/metrics.csv', 'research/predictions.csv', 'v1/index.html', 'v1/app.js', 'v1/city.js', 'v1/engine.js', 'v1/style.css','index.html','style.css','app.js','history.js','engine.js','city.js','sampling.js'];
+const mime={svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',csv:"text/csv",html:'text/html',css:'text/css',js:'text/javascript'};
 const errors={expired:'登录已失效，请重新登录。',denied:'未获得 ChatGPT 计划用量权限，请检查工作区、账号资格和授权。',limit:'已达到用量限制或当前计划不可用，请在 ChatGPT 设置中查看。',incomplete:'模型回答未完成，未应用任何改动。'};
 function start(){
  const sessions=new Map();let config;
@@ -153,6 +170,13 @@ function start(){
    if(route==='/plan/logout'){
     client.account=null;client.pending=null;return send(200,{revoked:await logout(account)})
    }
+   if(route==='/plan/provider'){
+    if(client.running)return send(429,{error:'Wait for the current request.'});
+    client.running=true;
+    try{return send(200,{answer:await provider8(input.prompt)})}
+    catch(e){return send(400,{error:e.message==='setup'?'Set RIVALS_ENDPOINT and RIVALS_MODEL, then restart the local app.':'Check your model, endpoint and API credentials.'})}
+    finally{client.running=false}
+   }
    if(!account)throw Error('expired');
    if(route==='/plan/models'){
     const r=await checked(api+'/models',{headers:await bearer(account)});
@@ -174,14 +198,14 @@ function start(){
    send(400,{error:errors[e.message]||'连接未完成，请检查网络、登录状态和账号权限。'})
   }
  });
- server.on('error',()=>{console.error('Port 17462 is unavailable. Close the previous Venture Atlas server and retry.');process.exitCode=1});
+ server.on('error',()=>{console.error('Port 17462 is unavailable. Close the previous Future Rivals server and retry.');process.exitCode=1});
  server.listen(17462,'127.0.0.1',()=>{
   config=fs.existsSync(configPath)?JSON.parse(fs.readFileSync(configPath,'utf8')):{host:'urn:uuid:'+crypto.randomUUID(),accounts:[]};persist(config);
-  console.log('Venture Atlas  '+origin+'  |  Ctrl+C to stop');
+  console.log('Future Rivals  '+origin+'  |  Ctrl+C to stop');
   const cmd=process.platform==='win32'?'rundll32':process.platform==='darwin'?'open':'xdg-open';
   if(!process.env.LEAGUE_NO_BROWSER)spawn(cmd,cmd==='rundll32'?['url.dll,FileProtocolHandler',origin]:[origin],{stdio:'ignore'}).on('error',()=>{})
  });
 }
 if(require.main===module)start();
-module.exports={bearer,newAttempt,parseCallback,validateId,credential,readStream,start};
+module.exports={provider8,bearer,newAttempt,parseCallback,validateId,credential,readStream,start};
 

@@ -1,4 +1,4 @@
-# Venture Atlas · 创界图谱
+# Future Rivals · 未来商战
 
 A browser-based simulation of 145 companies navigating AI adoption, automation and social change. Switch between Chinese and English from the header.
 
@@ -12,7 +12,7 @@ python3 pack-desktop.py
 python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
-Open [Venture Town](http://127.0.0.1:4173/#game) to manage a firm. Select a character to inspect its connections. Visit [the lab](http://127.0.0.1:4173/#lab) for Q/A and five-year what-if comparisons. Unzip dist/VentureAtlas-Desktop.zip for optional local OAuth support with eligible accounts. See [desktop instructions](desktop/README.md).
+Open [Venture Town](http://127.0.0.1:4173/#game) to manage a firm. Select a character to inspect its connections. Visit [the lab](http://127.0.0.1:4173/#lab) for Q/A and five-year what-if comparisons. Unzip dist/FutureRivals-Desktop.zip for optional local OAuth support with eligible accounts. See [desktop instructions](desktop/README.md).
 
 ## Model
 
@@ -45,3 +45,11 @@ The preview holds the seed and starting world fixed. It compares next year with 
 Open the root page to race two companies over five years or the time remaining. Figures above the controls show simulated revenue in USD. The bars start at equal lengths and track revenue relative to the starting year. The winner is determined by the difference in cumulative revenue growth, in percentage points. The highlighted annual driver is the largest positive mean difference in model contributions, not an exact decomposition of compounded growth. A company that exits has zero standalone revenue. Duel does not write to the timeline. Manage starts in the original world, with its original settings.
 
 [Overview](http://127.0.0.1:4173/#overview) retains the full dashboard. More groups the town, network, society, timeline, comparison, sampling, backtests, AI events and account sign-in.
+
+## V8 · Play a rematch
+
+Start with Tesla vs Ford, Anthropic vs OpenAI or NVIDIA vs AMD. Take either side, play both on one device, or leave both on their original strategies. Choose a long-term trend or a year-one event. Match events replace any pending event for that match only. The timeline is cloned, then both sides compete within the same sector budgets. The control removes both new plans while preserving the same scenario and seed.
+
+A plan selects a persistent operating strategy, a launch expense of 2%, 4% or 6% of first-year revenue and one advantage in customer bids. Production, compliance and distribution advantages decay. Research starts in the second year. The AI proposes combinations and explains them. Only those three recognized mechanics affect the engine. The names and narratives do not independently change outcomes. All coefficients are game assumptions. See [desktop setup](desktop/README.md) for OAuth and compatible APIs.
+
+Use an English or Chinese browser interface on mobile or desktop. The app manifest and touch icon support home-screen shortcuts. Hosting and desktop storage are separate. No multiplayer account or cloud save service is included.
