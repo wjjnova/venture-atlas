@@ -266,7 +266,7 @@ const total=w=>w.companies.reduce((a,c)=>a+c.rev,0);
 
 const routes7={start:'',home:'overview',ceo:'ceo',game:'game',lab:'lab',market:'market',world:'world',compare:'compare',sample:'sample',log:'log',history:'backtest'};
 function entry7(){return Object.keys(routes7).find(k=>routes7[k]===location.hash.slice(1))||'start'}
-const matches8=[['TSLA','F'],['ANT','OAI'],['NVDA','AMD']];
+const matches8=[['TSLA','UBER'],['TSLA','F'],['ANT','OAI'],['NVDA','AMD']];
 const plans8=[null,null],library8=[[],[]];
 const channels8={scale:['规模生产','Scale production'],research:['产品研发','Product R&D'],distribution:['拓展渠道','Distribution'],trust:['客户信任','Customer trust']};
 let player8=0;
@@ -354,14 +354,106 @@ function recap8(rows,base){
 }
 
 
-const duel7={ids:['TSLA','F'],preset:'live'};
+const duel7={ids:['TSLA','UBER'],preset:'live'};
 function menu7(){
- const parts=[
- [L('探索世界','Explore'),[['nav:game','play','企业小镇','Venture Town'],['nav:market','market','竞争图谱','Network'],['nav:world','world','社会产业','Society'],['nav:log','log','年度纪事','Timeline']]],
- [L('研究工具','Research'),[['nav:compare','compare','情景对比','Compare'],['nav:sample','chart','概率实验','Monte Carlo'],['nav:history','reset','历史回测','Backtests'],['oracle','ai','AI 事件与登录','AI events & sign-in']]],
- [L('我的模拟','My world'),[['film9:import','cup','接受挑战','Open a challenge'],['save','save','存档','Saves'],['help','book','模型说明','Model guide']]]];
- modal(L('更多','More'),parts.map(([name,items])=>'<section class="menu7"><h3>'+name+'</h3><div>'+items.map(([a,i,zh,en])=>btn(a,L(zh,en),i,page===a.slice(4)?'btn active7':'btn')).join('')+'</div></section>').join(''))
+ const group=items=>'<section class="menu7"><div>'+items.map(([a,i,zh,en])=>btn(a,L(zh,en),i)).join('')+'</div></section>';
+ modal(L('更多','More'),group([['film9:import','cup','接受挑战','Open a challenge'],['nav:market','market','竞争图谱','Network'],['nav:history','reset','历史回测','Backtests'],['oracle','ai','AI 事件与登录','AI events & sign-in']])+'<details class="copy"><summary>'+L('更多工具','Advanced tools')+'</summary>'+group([['nav:game','play','企业小镇','Venture Town'],['nav:world','world','社会产业','Society'],['nav:log','log','年度纪事','Timeline'],['nav:compare','compare','情景对比','Compare'],['nav:sample','chart','概率实验','Monte Carlo'],['help','book','模型说明','Model guide']])+'</details>')
 }
+let business10=E.config10();
+const labels10={
+ fsd:['FSD 月净增长基准','FSD net growth per month','%'],
+ paid:['月付占比','Monthly-paying share','%'],
+ cities:['每月新城市申请','New city applications per month',''],
+ overlap:['原本会使用 Uber 的订单','Rides diverted from Uber','%'],
+ delay:['Optimus 投产等待（月）','Months before Optimus sales',''],
+ robot:['Optimus 初始月产量','Initial Optimus units per month','']
+};
+const off10={fsd:0,cities:0,robot:0};
+const looks10={base:{},off:off10,scale:{cities:5,fsd:4,robot:2000,delay:6},slow:{cities:0,fsd:1,robot:250,delay:36}};
+function label10(){
+ const p=invite9?invite9.business:business10;
+ const i=Object.values(looks10).findIndex(a=>JSON.stringify(E.config10(a))===JSON.stringify(p));
+ return L(['基准','关闭','快速扩张','延期'][i]||'自定义',['Base','Off','Rapid rollout','Delayed'][i]||'Custom')
+}
+function setup10(){
+ const frozen=!!invite9,p=invite9?invite9.business:business10;
+ if(!p)return;
+ modal(L('特斯拉新业务','Tesla ventures'),`<div class="copy">
+ <p>${L('情景假设 · 影响特斯拉、出行、汽车及机器人行业。','Scenario assumptions affect Tesla, ride-hailing, automakers and robotics.')}</p>
+ ${frozen?'':'<div class="row">'+Object.keys(looks10).map((k,i)=>btn('look10:'+k,L(['基准','关闭','快速扩张','延期'][i],['Base','Off','Rapid rollout','Delayed'][i]))).join('')+'</div>'}
+ ${Object.entries(labels10).map(([k,[zh,en,unit]])=>`<label class="knob10"><span>${L(zh,en)}</span><output>${p[k]}${unit}</output><input type="range" aria-label="${L(zh,en)}" id="biz${k}" min="0" max="${E.options10[k][1]}" value="${p[k]}" ${frozen?'disabled':''}></label>`).join('')}
+ <details><summary>${L('数据与计算','Data and formulas')}</summary><p>${L('特斯拉 2026 第三季度披露 174 万活跃 FSD 用户，包括买断。假设月费 99 美元，只计算新增月付收入。增速受信任度和饱和度制约。','Tesla reported 1.74M active FSD subscriptions including upfront purchases. Only growth above the assumed monthly-paying base earns $99/month here. Trust and saturation adjust growth.')}</p>
+ <a target="_blank" rel="noopener" href="https://ir.tesla.com/_flysystem/s3/sec/000162828026066738/tsla-20261021-gen.pdf#page=8">Tesla Q3 2026 · p. 8 ↗</a>
+ <p>${L('新增城市受监管与 AI 能力影响。每单 16 美元，Uber 抽成 25%。每 2.5 万单少售一辆车，按 3.5 万美元计算。机器人单价 2.5 万美元。均为假设。','Permits depend on regulation and AI. Assume $16 per ride, a 25% Uber fee and one fewer $35k vehicle per 25k rides. Each Optimus sells for $25k. All are scenario inputs.')}</p></details></div>`,frozen?'':'apply10',L('应用','Apply'));
+ for(const [k,label] of Object.entries(labels10)){
+  const el=$('#biz'+k);el.oninput=()=>el.previousElementSibling.textContent=el.value+label[2]
+ }
+}
+const cash10=v=>(v<0?'−':v>0?'+':'')+'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:2})+'M';
+const num10=n=>n.toLocaleString('en-US');
+const flowSum10=obj=>Object.values(obj||{}).reduce((s,v)=>s+v,0);
+function operating10(m,j){
+ const box=$('#pulse10');
+ if(!box||!m.rows.frames)return;
+ const frame=m.rows.frames[j],op=frame.sim10.prior;
+ box.innerHTML='<div class="row">'+btn('months10',L('逐月播放 · 前两年','Monthly replay · Years 1–2'),'play')+(op?btn('world10',L('经济动态','World events')+' · '+frame.year,'world'):'')+'</div>';
+ if(!op)return;
+ const impact=m.rows[j].map((c,i)=>100*(c.rev-m.control[j][i].rev));
+ box.innerHTML+='<div class="effect10">'+m.names.map((n,i)=>'<span>'+n+' <b>'+cash10(impact[i])+'</b></span>').join('')+'</div><small>'+L('对比关闭新业务的同年营收 · 含间接影响','Annual revenue vs. ventures off · includes indirect effects')+'</small>'
+}
+function pause10(){
+ const m=match9;clearTimeout(m.timer);m.playing=false;paint9(m.index);return m
+}
+function months10(){
+ const m=pause10(),frames=m.rows.frames,months=frames.slice(1,3).flatMap(f=>f.sim10.prior.months);
+ modal(L('逐月推演','Monthly replay'),`<div class="copy">
+ <div class="row">${btn('monthPlay10','','play','btn primary','id="play10"')}<strong id="date10"></strong><span id="count10" class="sub"></span></div>
+ <input type="range" min="1" max="${months.length}" value="1" id="clock10" aria-label="${L('月份','Month')}">
+ <div id="ledger10"></div>
+ <p class="sub">${L('订单逐月竞标，影响下月留存。宏观经济和并购按年结算。点选卡片查看计算。','Customers renew monthly. Winning orders helps retention next month. The economy and deals settle annually. Select a card for the math.')}</p></div>`);
+ const clock=$('#clock10'),play=$('#play10');
+ let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,timer;
+ function update(){
+  clearTimeout(timer);
+  const t=+clock.value,d=months[t-1],y=Math.floor((t-1)/12),flows=d.flows,tt=flows.TSLA||{};
+  if(t===months.length)playing=false;
+  play.innerHTML=ico(playing?'pause':'play',16);play.setAttribute('aria-label',playing?L('暂停','Pause'):L('播放','Play'));
+  $('#date10').textContent=(m.w.year+1+y)+' / '+String((t-1)%12+1).padStart(2,'0');
+  $('#count10').textContent=t+' / '+months.length;
+  const item=(title,value,caption,why)=>`<details class="item10"><summary><span>${title}</span><b>${value}</b><small>${caption}</small></summary><p>${why}</p></details>`;
+  const firms=m.ids.map((id,i)=>item(m.names[i],cash10(d.orders[id]||0),L('当月订单净转移','Net customer switching'),L('本年累计 ','Year to date ')+cash10(months.slice(y*12,t).reduce((s,a)=>s+(a.orders[id]||0),0))+' · '+L('本月从其他公司赢得的订单减去流失的订单。','Revenue won from peers less orders lost this month.'))).join('');
+  $('#ledger10').innerHTML=`<div class="grid10">${firms}</div>`+(flows.TSLA?`
+  <div class="stream10"><b>Tesla</b><i></i><span>${num10(d.rides)} ${L('次出行','rides')}</span><i></i><b>Uber</b></div>
+  <div class="grid10">
+  ${item('FSD',num10(d.subs),L('月付用户','Monthly subscribers'),L('新增月收入 ','Added monthly sales ')+cash10(tt['FSD 订阅'])+' · $99 × '+L('高于起点的用户数','subscribers above opening base'))}
+  ${item('Robotaxi',num10(d.cities)+' (+'+d.newCities+')',L('新增覆盖城市（本月）','Expansion cities (new this month)'),num10(d.fleet)+L(' 辆车 · 月车费 ',' vehicles · monthly fares ')+cash10(tt['无人出租车']))}
+  ${item('Uber',cash10(flowSum10(flows.UBER)),L('当月平台费损失','Monthly fees lost'),m.business.overlap+'% × '+num10(d.rides)+' × $16 × 25%')}
+  ${item('Optimus',num10(d.units),L('当月出货','Units shipped'),num10(d.units)+' × $25k = '+cash10(tt['机器人销售']))}
+  ${item('Ford + GM',cash10(flowSum10(flows.F)+flowSum10(flows.GM)),L('当月汽车销售减少','Monthly vehicle sales lost'),L('每 2.5 万次出行替代一辆 3.5 万美元的车，福特与通用各占 40%。','One $35k sale displaced per 25k rides. Ford and GM each absorb 40%.'))}
+  ${item('Tesla',cash10(d.operating),L('当月项目净贡献','Monthly project contribution'),L('订阅、车费、机器人贡献率分别为 75%、22%、18%，再扣除车队、研发和生产投入。','75% of FSD, 22% of fares and 18% of Optimus sales less fleet, development and ramp spending.'))}
+  </div>`:'');
+  $$('#ledger10 details').forEach(el=>el.ontoggle=()=>{if(el.open&&playing){clearTimeout(timer);playing=false;play.innerHTML=ico('play',16);play.setAttribute('aria-label',L('播放','Play'))}});
+  if(playing)timer=setTimeout(()=>{if(clock.isConnected&&dialog.open){clock.value=t+1;update()}},1200)
+ }
+ clock.oninput=()=>{playing=false;update()};
+ play.onclick=()=>{playing=!playing;if(+clock.value===months.length)clock.value=1;update()};
+ update()
+}
+
+function world10(){
+ const m=pause10(),j=m.index,f=m.rows.frames[j],prev=m.rows.frames[j-1],op=f.sim10.prior;
+ const name=id=>esc(mn(byId(f,id)));
+ const card=(from,to,amount,note)=>`<details class="event10"><summary><span class="stream10"><b>${from}</b><i></i><b>${to}</b></span><strong>${amount}</strong></summary><p>${note}</p></details>`;
+ const flows=Object.entries(op.annual).map(([id,obj])=>card(id==='TSLA'?L('新业务','Ventures'):'Tesla',name(id),cash10(flowSum10(obj)),Object.entries(obj).map(([k,v])=>driver9(k)+' '+cash10(v)).join('<br>')+'<br>'+L('直接影响，未计上限及连锁反应。年度增长只记相对上年的变化。','Gross exposure before caps and indirect effects. Only the change from last year enters growth.'))).join('');
+ const deals=f.transactions.map(tx=>card(name(tx.seller),tx.buyer?name(tx.buyer):L('退出','Exit'),english?({'合并':'Merger','收购':'Acquisition','合作':'Alliance','破产':'Bankruptcy'})[tx.kind]:tx.kind,tx.retained?L('承接营收 ','Sales retained ')+money6(tx.retained)+' · '+L('交易成本 ','Cost ')+money6(tx.cost):tx.buyer?L('共享技术，降低获客成本。','Partners receive a growth bonus while the alliance lasts.'):L('未获救助，退出市场。','Financial distress triggered exit without a buyer.'))).join('');
+ const sales=E.contracts(prev).rows.filter(r=>m.ids.includes(r.buyer)||m.ids.includes(r.seller)).sort((a,b)=>b.amount-a.amount).slice(0,4).map(r=>card(name(r.buyer),name(r.seller),money6(r.amount),L('模型采购额。卖方订单占比变化影响增长，买方采购占比影响利润率。','Modeled purchases. Changes in order exposure affect seller growth and buyer margins.'))).join('');
+ const shifts=m.rows[j].map((c,i)=>card(L('客户转移','Switching'),m.names[i],cash10((c.parts['客户预算迁移']||0)*m.rows[j-1][i].rev),why9('客户预算迁移'))).join('');
+ const macro=card(L('AI 采用率','AI adoption'),pct(100*f.adopt),L('算力成本指数 ','Cost index ')+(100*f.cost).toFixed(1),L('AI 领跑者 ','AI leader ')+esc(f.leader)+' · '+L('机器人 ','Robotics ')+esc(f.factory)+'<br>'+m.rows[j].map((c,i)=>m.names[i]+' · '+driver9('供应链订单')+' '+pp9(c.parts['供应链订单']||0)).join('<br>'))+
+ card(L('失业','Joblessness'),L('社会压力','Unrest'),f.unrest.toFixed(1)+'/100',L('白领 ','Office ')+pct(f.white)+' · '+L('蓝领 ','Manual ')+pct(f.blue)+' · '+L('购买力指数 ','Purchasing power ')+f.buy.toFixed(1)+'<br>'+[f.strike&&L('罢工','Strike'),f.boycott&&L('抵制','Boycott'),f.ban&&L('限制令','Restrictions')].filter(Boolean).join(' · ')+'<br>'+m.rows[j].map((c,i)=>m.names[i]+' · '+driver9('社会与政策')+' '+pp9(c.parts['社会与政策']||0)).join('<br>'));
+ const jumps=f.events.filter(e=>['前沿突破','机器人突破'].includes(e[0])).map(e=>card(esc(e[0]==='前沿突破'?f.leader:f.factory),e[0]==='前沿突破'?'AI':L('机器人','Robotics'),L('技术突破','Breakthrough'),L(esc(e[1]),e[0]==='前沿突破'?'A capability jump accelerates adoption and changes demand for suppliers.':'Improved dexterity speeds industrial automation.'))).join('');
+ modal(L('经济动态','World events')+' · '+f.year,`<div class="copy"><small>${L('点选事件查看影响 · 金额为模拟值','Select a flow to inspect it · simulated amounts')}</small><h3>${L('订单与供应商','Customers and suppliers')}</h3>${shifts+sales}<h3>${L('技术与社会','Technology and society')}</h3>${jumps+macro}<h3>${L('特斯拉新业务','Tesla ventures')}</h3>${flows||'—'}<h3>${L('交易与退出','Deals and exits')}</h3>${deals||'—'}</div>`)
+}
+
 function start7(){
  stop9();const w=matchWorld9(),live=w.companies.filter(x=>!x.dead&&x.rev>0),n=Math.min(5,E.end-w.year);
  if(!n||live.length<2){
@@ -382,12 +474,13 @@ function start7(){
  $('#view').innerHTML=`<section class="duel7">
  <div class="skyline7"><div class="art7" aria-hidden="true"><canvas width="780" height="112"></canvas></div>
  <div class="eyebrow7">${w.year} — ${w.year+n}　 /　 ${live.length} ${L('家公司','COMPANIES')}</div>
- <h1 id="question7">${L('未来'+'一二三四五'[n-1]+'年，谁的营收增长更快？','Whose revenue grows faster?')}</h1>
+ <h1 id="question7">${L('未来'+'一二三四五'[n-1]+'年，谁的营收增长更快？',n===5?'Who grows faster over five years?':'Whose revenue grows faster?')}</h1>
  <div class="match7">${player(firms[0],0)}<strong class="vs7">VS</strong>${player(firms[1],1)}</div></div>
  <div class="control7"><div id="stage7">
  <div class="setup7"><label>${L('情景','Scenario')} <select id="preset7" ${invite9?'disabled':''}><optgroup label="${L('长期趋势','Long-term trends')}">${opt(choices,duel7.preset)}</optgroup><optgroup label="${L('首年事件','Year-one events')}">${opt(eventOptions,duel7.preset)}</optgroup></select></label>
  ${btn('race',L('开始对决','Run match'),'play','btn primary')}</div>
- <p>${invite9?L('挑战 · ','Challenge · ')+esc(mn(firms[invite9.side]))+L(' 超越 ',' • Beat ')+pct(invite9.target):L('点公司名更换对手。独自游玩或两人各选一方，不改变存档。','Tap a name to switch companies. Play solo or share a device with a friend.')}</p>
+ ${!invite9||invite9.business?btn('setup10',L('特斯拉新业务 · FSD / 无人出租车 / Optimus','Tesla ventures · FSD / Robotaxi / Optimus')+' · '+label10(),'sliders','tune10'):''}
+ <p>${invite9?L('挑战 · ','Challenge · ')+esc(mn(firms[invite9.side]))+L(' 超越 ',' • Beat ')+pct(invite9.target):L('点公司名更换对手。前两年可逐月回放。','Choose a company or a plan. Replay the first two years month by month.')}</p>
  </div>${invite9?btn('film9:leave',L('离开挑战','Leave challenge')):tools8(live)}</div></section>`;
  const cv=$('.art7 canvas');cv.getContext('2d').drawImage($('#city'),0,0);
  ids.forEach((_,i)=>$('#pick7'+i).onchange=e=>{const next=ids.slice();next[i]=e.target.value;pair8(next)});
@@ -397,7 +490,7 @@ let match9=null,invite9=null;
 const matchWorld9=()=>invite9?.w||current();
 const pp9=x=>(x>0?'+':'')+x.toFixed(2)+' pp';
 const sign9=x=>Math.abs(x)<.005?0:Math.sign(x);
-const driver9=k=>!english?k:({
+const driver9=k=>!english?k:({'FSD 订阅':'FSD subscriptions','无人出租车':'Robotaxi fares','购车替代':'Fewer car purchases','机器人销售':'Optimus sales','出行分流':'Rides lost to Robotaxi','机器人竞争':'Robotics competition',
  '客户预算迁移':'Customer switching','历史营收校准':'Historical growth trend','执行波动':'Random execution shocks','客户订单变化':'Order changes','行业需求':'Industry demand','市场饱和':'Market saturation','购买力变化':'Purchasing power','经济周期':'Economic cycle','供应链订单':'Supply chain demand','降价与销量':'Pricing pressure','数字化与自动化':'Automation savings','Agent 商业化':'Agent sales','席位流失':'Seat losses','绕过应用与自建':'In-house alternatives','本地化适配':'Local AI readiness','责任与合规':'Compliance','社会与政策':'Policy and labor','合作收益':'Partnerships','合同保底':'Contract floor','并表收入':'Acquired revenue','破产':'Bankruptcy','被收购':'Acquired','并入':'Merger','订单取消':'Lost order'
 })[k]||k;
 function why9(k){
@@ -426,9 +519,11 @@ function stop9(){if(match9)clearTimeout(match9.timer);match9=null}
 function race7(){
  stop9();
  const w=matchWorld9(),ids=duel7.ids.slice(),preset=duel7.preset,plans=plans8.slice();
- const rows=E.duel(w,ids,plans,preset),n=rows.length-1;
+ const business=invite9?invite9.business:business10;
+ const rows=E.duel(w,ids,plans,preset,false,business),n=rows.length-1;
  const m=match9={w,ids,plans,preset,rows,n,names:rows[0].map(c=>esc(mn(c))),index:0,
-  base:plans.some(Boolean)?E.duel(w,ids,[],preset):rows,quiet:E.duel(w,ids,plans,preset,true),
+  business,control:business?E.duel(w,ids,plans,preset,false,off10):null,
+  base:plans.some(Boolean)?E.duel(w,ids,[],preset,false,business):rows,quiet:E.duel(w,ids,plans,preset,true,business),
   label:$('#preset7').selectedOptions[0].textContent,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,speed:2000};
  const {names}=m,story=E.explain9(rows,n);
  const values=rows.flatMap((row,t)=>row.map((c,i)=>growth9(rows,t,i)));
@@ -446,7 +541,7 @@ function race7(){
  <div class="pad panel lower9">
  <div class="strip9">${btn('film9:pause','','play','btn primary','id="pause9"')}<div id="years9">${rows.map((r,i)=>btn('film9:seek'+i,String(w.year+i),'','year9')).join('')}</div>
  ${btn('film9:speed','1×','','btn','id="speed9"')}</div>
- <div id="story9" aria-live="polite"></div>
+ <div id="pulse10"></div><div id="story9" aria-live="polite"></div>
  <div class="row actions9">${btn('film9:turn',(story.crossover?L('转折点','Turning point'):L('最大变化','Biggest swing'))+' · '+(w.year+story.turn),'','btn')}${btn('film9:audit',L('查看明细','Show the math'),'chart','btn')}${btn('film9:test',L('测试 24 个种子','Try 24 seeds'),'','btn','id="testSeeds9"')}</div>
  <div id="seeds9" role="status"></div><div id="finish9"></div>
  </div></section>`;
@@ -480,6 +575,7 @@ function paint9(j){
  <p>${j?(final?L('全场最大助力 · ','Biggest boost overall · '):L('本年最大推力 · ','Biggest swing this year · '))+sentence:L('按增长率比较，初始规模不影响起点。','We compare growth relative to each company’s opening revenue. Select any year to pause and inspect it.')}</p>
  ${j?all.slice(0,3).map(d=>`<div class="driver9"><span>${driver9(d.key)}</span><div><i class="${d.delta<0?'right9':''}" style="width:${49*Math.abs(d.delta)/Math.max(.0001,Math.abs(all[0].delta))}%"></i></div><b>${names[d.delta>=0?0:1]} +${Math.abs(d.delta).toFixed(2)} pp</b></div>`).join(''):''}
  ${final?`<div class="check9 ${flip?'warn9':''}"><b>${flip?L('移除执行扰动，结果会改变','The outcome depends on random shocks'):L('移除执行扰动，胜负不变','The result holds without execution shocks')}</b><p>${L('只移除随机执行扰动，重新推演：','With only execution shocks switched off, ')}${verdict9(alt,names)}. ${L('其他随机事件仍然有效。情景模拟并非预测。','Other random events remain enabled. This is a scenario, not a forecast.')}</p></div>`:''}`;
+ operating10(m,j);
  const i=invite9?.side??(a.gap>=0?0:1);
  $('#finish9').innerHTML=final?`<div class="final9">${invite9?'<h3>'+L('挑战成绩','Challenge result')+' · '+names[i]+' '+pp9(growth9(rows,n,i)-invite9.target)+L(' 对比原成绩',' vs. target')+'</h3>':''}
  ${base!==rows?'<p>'+L('双方不改变策略时，','Without either new plan, ')+verdict9(gap9(base,n),names)+'.</p>'+recap8(rows,base):''}
@@ -504,7 +600,7 @@ async function stress9(m){
  for(let i=0;i<24;i++){
   if(!box.isConnected||m!==match9)return;
   const seed=(m.w.seed+7919*i)%1000000;
-  const g=gap9(E.duel({...m.w,seed},m.ids,m.plans,m.preset),m.n);
+  const g=gap9(E.duel({...m.w,seed},m.ids,m.plans,m.preset,false,m.business),m.n);
   tally[!sign9(g)?2:g>0?0:1]++;gaps.push(g);
   box.textContent=(i+1)+' / 24';
   await new Promise(resolve=>setTimeout(resolve,12))
@@ -529,7 +625,7 @@ function filmAction9(k){
  if(k==='file')return download('FutureRivals-challenge.json',JSON.stringify(m.payload),'application/json')
 }
 function share9(i){
- const m=match9,x=m.payload=E.challenge9(m.w,m.ids,m.plans,m.preset,i);
+ const m=match9,x=m.payload=E.challenge9(m.w,m.ids,m.plans,m.preset,i,m.business);
  const code=x.snapshot?'':btoa(unescape(encodeURIComponent(JSON.stringify(x)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
  const url=(desktop?'':location.origin+location.pathname)+'#challenge='+code;
  modal(L('发起挑战','Challenge a friend'),`<div class="copy"><label class="field">${L('好友经营','Your friend plays')}<select id="side9">${opt({'0':mn(m.rows[0][0]),'1':mn(m.rows[0][1])},String(i))}</select></label>
@@ -590,7 +686,7 @@ async function cloudAction9(k){
  }catch{toast(L('云操作失败，当前世界不变','Cloud operation failed. Current world unchanged.'))}
 }
 
-function fresh(){return {history:[E.initial()],ids:['OAI','ANT','ms','PATH','sf','cur','SPCX','TSLA','GOOGL','META','NVDA'],metric:'index',span:10}}
+function fresh(){return {history:[E.initial()],ids:['OAI','ANT','ms','PATH','sf','cur','SPCX','TSLA','GOOGL','META','NVDA'],metric:'index',span:5}}
 let filter='all',query='',offset=0;let state=fresh(),page=entry7(),sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
 
 function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').className='show';toastTimer=setTimeout(()=>$('#toast').className='',3100)}
@@ -1504,6 +1600,13 @@ async function action(str){
  }
  case 'coach8':return coach8();
  case 'generate8':case 'copy8':case 'parse8':return respond8(a);
+ case 'setup10':return setup10();
+ case 'look10':{
+  const p=E.config10(looks10[k]);for(const key in p){const input=$('#biz'+key);input.value=p[key];input.oninput()}return
+ }
+ case 'apply10':business10=E.config10(Object.fromEntries(Object.keys(labels10).map(k=>[k,+$('#biz'+k).value])));dialog.close();return start7();
+ case 'months10':return months10();
+ case 'world10':return world10();
  case 'menu7':return menu7();
  case 'film9':return filmAction9(k);
  case 'cloud9':return cloudAction9(k);

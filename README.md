@@ -2,6 +2,16 @@
 
 A browser-based simulation of 145 companies navigating AI adoption, automation and social change. Switch between Chinese and English from the header.
 
+## V10 · Five years, with monthly operations in years one and two
+
+Play → Tesla ventures → Apply → Run match → Monthly replay. Use the slider to review a month. Open a card to pause for details. Select a completed year and World events to inspect simulated customer movement, large supplier contracts, technology, employment, restrictions and deals.
+
+Every active company competes for twelve monthly renewal cohorts in each of the first two years. Each month redistributes a finite pool and carries retention into the next bid. The engine sums net orders at year end. Years three through five use annual renewal rounds. Macro conditions, margins, transactions and exits settle annually. The separate CEO campaign and historical backtests retain the original annual model. V9 invitations still use V9 rules.
+
+The Tesla scenario starts from [1.74 million reported active FSD subscriptions](https://ir.tesla.com/_flysystem/s3/sec/000162828026066738/tsla-20261021-gen.pdf#page=8) in Q3 2026, including upfront purchases. The monthly paying fraction, growth, $99 fee, $16 fare, 25% platform fee, city approvals, capacity and robot economics are editable inputs or fixed scenario assumptions. Cities count expansion beyond the opening footprint. One vehicle sale is displaced per 25,000 rides. Ford and GM absorb 40% each and Tesla 20%. Optimus diverts up to 5% of its sales from each of ABB, Figure and Boston Dynamics, limited to 15% of each incumbent's prior revenue. Yearly growth adds only changes in venture flows. Historical company growth may already reflect some of these lines. No separate predictive validation exists for the venture coefficients.
+
+For Codex and other local agents, see [the CLI guide](AGENTS.md). Use Node 22 or newer. Run `node ventures.test.cjs` for scenario, accounting and CLI checks.
+
 ## Run locally
 
 From the project root, run

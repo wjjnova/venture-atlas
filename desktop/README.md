@@ -39,3 +39,7 @@ The server listens only on this computer. Use the online edition on a phone. Sav
 ## V9 replay
 
 Select any year, inspect **Show the math**, or compare 24 seeds. Use **More → Open a challenge** to paste a challenge code or load a match file. Desktop saves are local. Transfer worlds to the hosted app using JSON to access manual cloud slots.
+
+## V10
+
+Use Tesla ventures to set expansion assumptions. Run the match and select Monthly replay or World events. For local automation use `node rivals.cjs schema` and see AGENTS.md.

@@ -537,3 +537,29 @@ dialog summary{cursor:pointer;margin-top:14px}#modelNote{color:var(--green);marg
  .driver9 i.right9{transform-origin:left}
  @keyframes grow9{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 }
+
+.tune10{margin:14px auto 0;display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:var(--green);font-size:.93rem;cursor:pointer}
+.knob10{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:14px 0;font-size:.93rem}
+.knob10 output,.item10 b,.event10 strong{color:var(--green);font-weight:700}
+.knob10 input,#clock10{grid-column:1/-1;width:100%;accent-color:var(--green);min-height:28px}
+#clock10{margin:10px 0}
+#pulse10:not(:empty){margin-top:16px;border-radius:14px;padding:12px;background:var(--soft)}
+#pulse10 .row,.effect10{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.effect10{margin-top:10px;font-size:.94rem}
+#pulse10 small,.item10 small,#count10{font-size:.8rem;color:var(--muted)}
+.grid10{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.item10,.event10{border:1px solid var(--line);background:var(--soft);border-radius:12px;overflow-wrap:anywhere}
+.item10 summary,.event10 summary{list-style:none;cursor:pointer;padding:12px;font-size:.87rem}
+.item10 b,.item10 small{display:block}
+.item10 b{font-size:1.12rem}
+.item10 p,.event10 p{padding:0 12px 12px;font-size:.85rem}
+.stream10{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem;margin:16px 0}
+.stream10 i{flex:1;min-width:20px;background:var(--line);height:2px;position:relative}
+.stream10 i:after{content:"";width:7px;height:7px;background:var(--green);border-radius:50%;position:absolute;top:-3px;animation:flow10 1.7s infinite ease-in-out}
+@keyframes flow10{0%{left:0;opacity:0}30%,75%{opacity:1}100%{left:100%;opacity:0}}
+.event10{margin:6px 0}
+.event10 summary{display:flex;align-items:center;gap:16px}
+.event10 .stream10{flex:1;margin:0}
+.event10 strong{max-width:33%;text-align:right}
+@media(max-width:560px){#pulse10 .btn{font-size:.77rem;padding:6px 9px;min-height:40px}#pulse10 .row{gap:6px}.effect10{font-size:.78rem}.item10 summary{padding:9px}.item10 b{font-size:1rem}.tune10{font-size:.8rem}.event10 summary{padding:9px;gap:8px}.event10 .stream10{font-size:.77rem}}
+@media(prefers-reduced-motion:reduce){.stream10 i:after{animation:none;left:45%}}
