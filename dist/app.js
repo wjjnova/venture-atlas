@@ -2,6 +2,28 @@
 
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)], E=Engine, dialog=$('#dialog');
+const scheme=matchMedia('(prefers-color-scheme: light)');
+const themeKey='ventureAtlasTheme';
+let preference='system';
+try{preference=localStorage.getItem(themeKey)||'system'}catch{}
+function syncAppearance(){
+ if(!['light','dark','system'].includes(preference))preference='system';
+ document.documentElement.dataset.theme=preference==='system'?(scheme.matches?'light':'dark'):preference;
+ const el=$('#theme');if(el)el.value=preference
+}
+scheme.addEventListener('change',syncAppearance);
+window.addEventListener('storage',e=>{if(e.key===themeKey){preference=e.newValue;syncAppearance()}});
+document.addEventListener('change',e=>{
+ if(e.target.id!=='theme')return;
+ preference=e.target.value;syncAppearance();
+ try{localStorage.setItem(themeKey,preference)}catch{}
+});
+syncAppearance();
+function appearance(){
+ const title=L('主题','Theme');
+ return '<select id="theme" aria-label="'+title+'" title="'+title+'">'+opt({light:L('☀ 浅色','☀ Light'),dark:L('☾ 深色','☾ Dark'),system:L('◐ 跟随系统','◐ System')},preference)+'</select>'
+}
+
 const icons={
  market:'M4 13a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 22a3 3 0 1 0 0-6 3 3 0 1 0 0 6M7 9l8-3M6 12l9 6M18 8v8',
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -36,7 +58,7 @@ const total=w=>w.companies.reduce((a,c)=>a+c.rev,0);
  function indicator(w,k){
   const [label,unit]=societyInfo[k],value=v=>v[k]*(unit&&!['white','blue'].includes(k)?100:1);
   const series=state.history.slice(-11).map(value),delta=series.length>1?series.at(-1)-series.at(-2):0;
-  const lower=['white','blue','unrest','build','software'].includes(k),color=delta===0?'#8fabc5':(delta>0)!==lower?'#55eabe':'#ff967f';
+  const lower=['white','blue','unrest','build','software'].includes(k),color=delta===0?'var(--muted)':(delta>0)!==lower?'var(--green)':'var(--red)';
   let lo=Math.min(...series),hi=Math.max(...series),path=series.map((v,i)=>[i*64/(series.length-1||1),25-21*(v-lo)/(hi-lo||1)]).join(' ');
   return `<div class="indicator"><div class="sub">${label}</div><div class="head"><b>${one(value(w))}${unit}</b>${series.length>1?`<svg width="66" height="28" viewBox="-1 0 68 28" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linejoin="round" stroke="${color}" points="${path}"/></svg>`:''}</div><small style="color:${color}">${series.length>1?'较上年 '+(delta>0?'+':'')+one(delta)+(unit?' 个百分点':''):unit?'开局假设':k==='unrest'?'满分 100':'2026 = 100'}</small></div>`
  }
@@ -238,6 +260,7 @@ function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toa
 function scenario(p){return Object.keys(E.presets).find(k=>Object.keys(p).every(x=>p[x]===E.settings(k)[x]))||'自定义情景'}
 const presetNotes={'机器替代浪潮':'机器人突破、再就业缓慢，考验购买力与政策反馈。','均衡演进':'AI 持续降本，企业逐步接受自动化与新定价。','智能爆发':'高可靠、低成本的 Agent 快速接管工作。','本地优先':'小模型普及，私有部署和端侧能力变得重要。','强监管时代':'数据主权和责任归属要求收紧，采纳放缓。','席位危机':'经济低迷，企业削减席位，厂商定价转型缓慢。'};
 const colors=['#51efba','#55a6ff','#b58aff','#ffba62','#ff748b','#6ce2ff','#f590d7','#ddd777','#a5dcff','#fe926d','#bcf875','#e8abee'];
+const seriesInk=colors.map((color,i)=>'var(--series'+i+', '+color+')');
 const metrics={index:'营收倍数',rev:'营收规模',health:'生存评分',rank:'营收排名'};
 function logo(c){if(!['ms','sf','ad','wd','cur','now','adp'].includes(c.id))return badge5(c);
  const marks={
@@ -859,7 +882,7 @@ function setupEnglish(){
 function renderHeader(){
  const w=current(),left=E.end-w.year;
  $('#nav').innerHTML=['home','ceo','game','lab','market','world','compare','sample','log','history'].map((k,i)=>btn('nav:'+k,['模拟总览','CEO',L('游戏','Play'),'Q/A · What-if','竞争图谱','社会产业','情景对比','概率实验','年度纪事','历史回测'][i],['overview','cup','play','ai','market','world','compare','chart','log','reset'][i],page===k?'on':'')).join('');
- $('#tools').innerHTML=button5('language',english?'中文':'EN','lang5')+btn('oracle','<span class="txt">问 AI</span>','ai','oracle','aria-label="询问大模型"')+btn('help','<span class="txt">模型说明</span>','book','','aria-label="模型说明"')+btn('save','<span class="txt">存档</span>','save','btn','aria-label="存档"');
+ $('#tools').innerHTML=appearance()+button5('language',english?'中文':'EN','lang5')+btn('oracle','<span class="txt">问 AI</span>','ai','oracle','aria-label="询问大模型"')+btn('help','<span class="txt">模型说明</span>','book','','aria-label="模型说明"')+btn('save','<span class="txt">存档</span>','save','btn','aria-label="存档"');
  $('#time').innerHTML=`<div class="row"><div class="year">${w.year}<small>年</small></div>${btn('scenario',scenario(w.p)+ico('down',15),'world','btn scenario')}</div>
  <div class="row">${btn('go:1',left?'推进 1 年':'推演结束','play','btn primary',left?'':'disabled')}${btn('go:5','推进 '+(Math.min(left,5)||5)+' 年','fast','btn',left?'':'disabled')}${w.year>E.start?btn('back','','undo','btn icon','title="回退 1 年" aria-label="回退 1 年"'):''}${btn('reset','','reset','btn icon','title="重新开始" aria-label="重新开始"')}</div>`;
  panorama(w.year);
@@ -894,7 +917,7 @@ function refresh(){
  const timeline=[...state.history.slice(0,-1),...E.run(w,last-w.year)].slice(-state.span-1);
  const picked=state.ids.map(id=>byId(w,id)).filter(Boolean);
  $('#trend').innerHTML=`<div class="head chartHeader"><div class="cluster accent">${ico('chart',21)}<select id="metric" aria-label="图表指标">${opt(metrics,state.metric)}</select></div><div class="segments">${[5,10,20].map(n=>btn('span:'+n,n+' 年','',n===state.span?'on':'')).join('')}</div></div>
- <div class="legend">${picked.map((c,i)=>btn('detail:'+c.id,`<i class="dot" style="--color:${colors[i]}"></i>${esc(mn(c))}`,'','')).join('')}${btn('pick','','plus','add','title="选择对比公司" aria-label="选择对比公司"')}</div>
+ <div class="legend">${picked.map((c,i)=>btn('detail:'+c.id,`<i class="dot" style="--color:${seriesInk[i]}"></i>${esc(mn(c))}`,'','')).join('')}${btn('pick','','plus','add','title="选择对比公司" aria-label="选择对比公司"')}</div>
  <div class="plot" id="plot"></div><div class="note">${ico('info',14)}${{index:'以各公司入场营收为 1×',rev:'单位为亿美元',rank:'按营收从高到低排名',health:'满分 100，低于 40 为高风险'}[state.metric]}${last>w.year?' · '+w.year+' 年之后为情景推演':''}</div>`;
  plotData={timeline,picked};draw();
  table(w.year===E.start?timeline.find(x=>x.year===E.start+1):null);
@@ -917,7 +940,7 @@ function draw(){
  let ni=timeline.findIndex(w=>w.year===now);
  if(ni>0&&ni<timeline.length-1)g+=`<rect x="${L}" y="${T}" width="${x(ni)-L}" height="${B-T}" fill="#46ffbd07"/><path d="M${x(ni)} ${T}V${B}" stroke="#73c7b1" stroke-dasharray="4 4"/>`+label(x(ni),T-2,now,'middle','#68eac4');
  vals.forEach((vs,i)=>{
-  let pts=vs.map((v,j)=>v===null?null:[x(j),y(v)]).filter(Boolean),color=colors[i];
+  let pts=vs.map((v,j)=>v===null?null:[x(j),y(v)]).filter(Boolean),color=seriesInk[i];
   let d='M'+pts.join('L'),last=pts.at(-1);
   defs+=`<linearGradient id="fill${i}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".13"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>`;
   if(!rank)fills+=`<path d="${d} L${R} ${B} H${pts[0][0]}Z" fill="url(#fill${i})"/>`;
@@ -927,10 +950,10 @@ function draw(){
  el.innerHTML=`<svg width="100%" height="100%" role="img" aria-label="${metrics[metric]}，${timeline[0].year} 至 ${timeline.at(-1).year} 年"><defs>${defs}</defs>${g}${fills}${lines}<g id="cursor"></g></svg><div class="hint" hidden></div>`;
  function inspect(e){
   const i=Math.max(0,Math.min(timeline.length-1,Math.round((e.clientX-el.getBoundingClientRect().left-L)/(R-L)*(timeline.length-1))));
-  $('#cursor').innerHTML=`<path d="M${x(i)} ${T}V${B}" stroke="#b9c9e5" stroke-dasharray="4 3"/>`+vals.map((a,j)=>a[i]==null?'':`<circle cx="${x(i)}" cy="${y(a[i])}" r="4" fill="${colors[j]}" stroke="#0b1422"/>`).join('');
+  $('#cursor').innerHTML=`<path d="M${x(i)} ${T}V${B}" stroke="#b9c9e5" stroke-dasharray="4 3"/>`+vals.map((a,j)=>a[i]==null?'':`<circle cx="${x(i)}" cy="${y(a[i])}" r="4" fill="${seriesInk[j]}" stroke="#0b1422"/>`).join('');
   const hint=el.querySelector('.hint');hint.hidden=false;
   hint.innerHTML=`<b>${timeline[i].year} 年 · ${timeline[i].year>now?'推演':timeline[i].year===now?'当前':'已结算'}</b>`+picked.map((c,j)=>{
-   let v=vals[j][i];return `<div class="row"><span class="cluster"><i class="dot" style="--color:${colors[j]}"></i>${esc(c.name)}</span><b>${v==null?'未入场':metric==='index'?v.toFixed(2)+'×':metric==='rev'?fmt(v)+' 亿':Math.round(v)}</b></div>`}).join('');
+   let v=vals[j][i];return `<div class="row"><span class="cluster"><i class="dot" style="--color:${seriesInk[j]}"></i>${esc(c.name)}</span><b>${v==null?'未入场':metric==='index'?v.toFixed(2)+'×':metric==='rev'?fmt(v)+' 亿':Math.round(v)}</b></div>`}).join('');
   hint.style.left=Math.max(0,Math.min(W-hint.offsetWidth,x(i)>W*.55?x(i)-hint.offsetWidth-12:x(i)+12))+'px';
  }
  el.onpointermove=el.onpointerdown=inspect;el.onpointerleave=()=>{el.querySelector('.hint').hidden=true;$('#cursor').innerHTML=''};
@@ -952,7 +975,7 @@ function table(next){
   const d=c.prev?c.prev-c.rank:0,g=rate(c),h=Math.round(c.health);
   return `<tr data-act="detail:${c.id}" tabindex="0"><td><span class="rank">${c.dead?'—':c.rank}</span>${d&&!c.dead?`<span class="change ${tone(d)}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`:''}</td>
   <td class="left"><div class="name">${logo(c)}<span>${esc(c.name)}<small>${esc(c.sector)}${c.dead?' · '+esc(c.reason):''}</small></span></div></td>
-  <td>${fmt(c.rev)}</td><td class="${tone(g)}">${g===null?'—':pct(g)}</td><td><div class="score" style="--color:${h>=75?'#55eabe':h>=40?'#ffbe6c':'#ff808e'}"><span class="track"><i style="width:${h}%"></i></span><b>${h}</b></div></td>
+  <td>${fmt(c.rev)}</td><td class="${tone(g)}">${g===null?'—':pct(g)}</td><td><div class="score" style="--color:${h>=75?'var(--green)':h>=40?'var(--amber,#ffbe6c)':'var(--red)'}"><span class="track"><i style="width:${h}%"></i></span><b>${h}</b></div></td>
   <td class="optional">${Math.round(c.agent)}</td><td class="optional muted">${ico('next',15)}</td></tr>`
  }).join('')}</tbody></table></div><div class="sub" style="padding:13px 20px;border-top:1px solid var(--line)"><div class="head pager">${btn('prevpage','上一页','','btn',offset?'':'disabled')}<span>${list.length?offset+1:0} – ${Math.min(offset+15,list.length)} / ${list.length}</span>${btn('nextpage','下一页','','btn',offset+15>=list.length?'disabled':'')}</div>点击公司查看增长原因与策略。${next?'次年增速为当前情景下的模拟值。':''}营收包含财报基准与假设值。</div>`;
 }
@@ -991,7 +1014,7 @@ function comparison(){
  <label class="field">B 的世界情景<select id="other" aria-label="对比情景">${opt({same:'与 A 相同',...Object.fromEntries(Object.keys(E.presets).map(k=>[k,k]))},other)}</select></label>
  <label class="field">B 的策略调整对象<select id="testId" aria-label="策略调整对象">${opt(choice,testId)}</select></label>
  ${subject?`<label class="field">B 的经营策略<select id="testStrategy" aria-label="对比策略">${opt(strategies,testStrategy)}</select></label>`:''}</div>
- ${[a,b].map((x,i)=>`<div class="summary">${metricBox('情景 '+(i?'B':'A'),`<span style="color:${colors[i]}">${scenario(x.p)}</span>`)}${metricBox('总营收（亿美元）',fmt(total(x)))}${metricBox('存续公司',x.companies.filter(c=>!c.dead).length+' / '+x.companies.length)}${metricBox('高风险公司',x.companies.filter(c=>!c.dead&&c.health<40).length)}</div>`).join('')}
+ ${[a,b].map((x,i)=>`<div class="summary">${metricBox('情景 '+(i?'B':'A'),`<span style="color:${seriesInk[i]}">${scenario(x.p)}</span>`)}${metricBox('总营收（亿美元）',fmt(total(x)))}${metricBox('存续公司',x.companies.filter(c=>!c.dead).length+' / '+x.companies.length)}${metricBox('高风险公司',x.companies.filter(c=>!c.dead&&c.health<40).length)}</div>`).join('')}
  <p class="sub">${custom.length?'参数差异（A / B）　'+custom.map(k=>E.params[k][0]+' '+w.p[k]+' / '+b.p[k]).join('　'):'两组世界参数相同。'}${subject?`　${esc(subject.name)} 策略（A / B）　${strategies[subject.strategy]} / ${strategies[testStrategy]}`:''}</p></section>
  <section class="panel"><div class="head tablehead">${title('chart',a.year+' 年模拟结果')}<span class="sub">营收单位为亿美元，差额为 B 减 A</span></div><div class="scroll"><table><thead><tr><th>公司</th><th>A 营收</th><th>B 营收</th><th>差额</th><th>生存力 A / B</th><th>排名 A / B</th></tr></thead><tbody>
  ${[...a.companies].sort((a,b)=>Number(b.id===testId)-Number(a.id===testId)).map(c=>{let d=byId(b,c.id),diff=d.rev-c.rev;return `<tr class="${c.id===testId?'focusRow':''}"><td><div class="name">${logo(c)}${esc(c.name)}</div></td><td>${fmt(c.rev)}</td><td>${fmt(d.rev)}</td><td class="${tone(diff)}">${diff>0?'+':''}${fmt(diff)}</td><td>${Math.round(c.health)} / ${Math.round(d.health)}</td><td>${c.dead?'退出':c.rank} / ${d.dead?'退出':d.rank}</td></tr>`}).join('')}</tbody></table></div></section></div>`

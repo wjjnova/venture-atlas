@@ -351,3 +351,49 @@ dialog summary{cursor:pointer;margin-top:14px}#modelNote{color:var(--green);marg
 .path6 span{color:var(--green)}.path6 svg{display:block;width:100%;height:95px}
 .review6{border-left:3px solid var(--green);padding:8px 12px;background:#123233;margin:9px 0 16px;font-size:.87rem}
 @media(max-width:720px){.mandate6{flex-wrap:wrap}.mandate6>.path6:last-child{flex-basis:100%;display:flex;align-items:center;justify-content:space-between}.path6 svg{width:54%;height:70px}.mandate6>div:nth-child(2){min-width:145px}}
+
+#theme{min-height:32px;padding:0 25px 0 9px;background-position:right 5px center;font-size:.83rem}
+@media(max-width:520px){.tools{gap:9px}.tools svg{width:17px;height:17px}.brand{gap:5px;font-size:1rem}.brand svg{width:24px}#theme{width:72px;padding-left:5px;padding-right:16px;background-position:right 1px center;font-size:.77rem}}
+@media(max-width:390px){.brand svg{display:none}.tools{gap:7px}.brand{font-size:.91rem}.tools .btn{min-width:0}.tools .lang5{font-size:.78rem}}
+@media(max-width:340px){.brand{font-size:.8rem}.tools{gap:5px}}
+:root[data-theme=light]{
+ color-scheme:light;--bg:#f3f6fa;--panel:white;--soft:#edf3f8;--line:#d7e1eb;--muted:#51647b;--ink:#132b42;--green:#00755d;--red:#bc314c;--amber:#935410;--mint:#dcf6ef;
+ --series0:#00836a;--series1:#2760c6;--series2:#7045bd;--series3:#b56007;--series4:#c33153;--series5:#007c98;--series6:#aa3987;--series7:#827100;--series8:#457aaa;--series9:#bf502c;--series10:#517b13;--series11:#995099
+}
+:root[data-theme=light]{
+ header,dialog,dialog>.head,dialog .actions,.hotbar,.ticker,.hint{background:white;border-color:var(--line);color:var(--ink)}
+ .brand path{fill:var(--green)}
+ .panel,.hotbar{box-shadow:0 3px 12px #27426608}
+ .tools,.legend button,.label,.label svg,.field,.item p,.copy p,.btBar,.btLegend,.mt small,.filmList small,#news p,.story span,.cinema p,.side5 p,.lab5 p,.lab5 summary,.office6 small,.mandate6 p,.office6 .sub{color:#405771}
+ .btn,select,input:not([type=range]):not([type=checkbox]),textarea,dialog textarea,.lab5 textarea{color:var(--ink);background-color:white;border-color:#bdcddb}
+ .btn:hover,select:hover,tr[data-act]:hover,.filmList button:hover{background-color:#e3f0f5;color:var(--ink);border-color:#85b3bd}
+ .btn.primary,.btn.primary:hover{background:var(--green);color:white;border-color:var(--green)}
+ .btn.primary:hover{filter:brightness(.9)}
+ .segments,.item .symbol,.count,.signals>div,.facts>div,.choice,.summary,.filmList button,.story,.pick6,th,.btScroll th{background:var(--soft);color:var(--ink);border-color:var(--line)}
+ .segments button.on,.segments button:hover,.btFilters .segments .on,.choice.on,.focusRow,.btTable .focusRow,.shockLine,.review6,.mhead small,.epoch small,.chosen6,.pick6:hover:enabled{background:var(--mint);color:#005f4e;border-color:#4dae97}
+ .choice.on,.chosen6{box-shadow:inset 0 0 0 1px #31997f}
+ .pick6 em,.keyline span[style]{color:#235db2!important}
+ .legend button:hover,.ticker b,.lead b,.field input,.field select{color:var(--ink)}
+ .track,.gauge5{background:#d6e3ed}
+ th,td,.stats6,.tickerRow,.dispatch{border-color:var(--line)}
+ .hero6,.lead,.strip{background:linear-gradient(115deg,#e1f6f0,#f5faff 70%);border-color:#c9e2e0;color:var(--ink)}
+ .btFlag,.amber,.clock .amber{color:var(--amber)}
+ .filmList .lit{background:#fff3df}
+ .hint,dialog{box-shadow:0 12px 44px #223f5d26}
+ dialog::backdrop{background:#1a344a55}
+ .path6 svg path,#plot [stroke="#2b394b"]{stroke:#cfdee6}
+ .path6 svg g,#plot text{fill:var(--muted)}
+ .path6 circle,#plot [fill="#5bf1c6"]{fill:var(--green)}
+ .path6 polyline{stroke:var(--green)}
+ .path6 polyline[stroke-dasharray]{stroke:var(--amber)}
+ #plot circle[stroke="#111a27"]{stroke:white}
+ .symbol{color:var(--green)}
+ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--green) var(--val),#cfdee7 var(--val))}
+ input[type=range]::-moz-range-track{background:linear-gradient(90deg,var(--green) var(--val),#cfdee7 var(--val))}
+ #hero,.scene5,#sky,.cut{color:#f1f8ff;--muted:#c6d8ea;--green:#55eabe;--red:#ff808e}
+ #time .btn{color:white;background:#1c334be8;border-color:#506682}
+ #time .primary{color:#05261f;background:#55eabe;border-color:#55eabe}
+ .keyline,.strip{color:#465f78}
+ #sky .keyline{color:#d6e4f3}
+ #sky .keyline span[style]{color:#99d4ff!important}
+}
