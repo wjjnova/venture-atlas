@@ -39,3 +39,9 @@ Open [CEO Office](http://127.0.0.1:4173/#ceo). Pick an incumbent or found a comp
 Each year unlock at most one research node, hire from an industry rival and decide whether to fund the board agenda. Each path unlocks left to right. The project budget in percentage points is the smaller of 6 and the integer part of 2 + 12 × nonnegative cash / revenue. These expenses reduce operating margin separately from strategy investment. Traits stay between 0 and 100. Agenda choices increase bidding utility in the existing sector allocation model. They do not guarantee orders. All assumed effects and costs are game rules.
 
 The preview holds the seed and starting world fixed. It compares next year with no new decisions against the proposal. Approval stores the baseline, executed plan and results in the same timeline as Town and Q/A. The revenue basket uses the overview selection and averages company revenue relative to entry, including zero for exits. It is not a portfolio of equity returns.
+
+## V7 · Duel
+
+Open the root page to race two companies over five years or the time remaining. Figures above the controls show simulated revenue in USD. The bars start at equal lengths and track revenue relative to the starting year. The winner is determined by the difference in cumulative revenue growth, in percentage points. The highlighted annual driver is the largest positive mean difference in model contributions, not an exact decomposition of compounded growth. A company that exits has zero standalone revenue. Duel does not write to the timeline. Manage starts in the original world, with its original settings.
+
+[Overview](http://127.0.0.1:4173/#overview) retains the full dashboard. More groups the town, network, society, timeline, comparison, sampling, backtests, AI events and account sign-in.

@@ -253,8 +253,81 @@ const total=w=>w.companies.reduce((a,c)=>a+c.rev,0);
  }
 
 
+const routes7={start:'',home:'overview',ceo:'ceo',game:'game',lab:'lab',market:'market',world:'world',compare:'compare',sample:'sample',log:'log',history:'backtest'};
+function entry7(){return Object.keys(routes7).find(k=>routes7[k]===location.hash.slice(1))||'start'}
+const duel7={ids:['PATH','now'],preset:'live'};
+function menu7(){
+ const parts=[
+ [L('探索世界','Explore'),[['nav:game','play','企业小镇','Venture Town'],['nav:market','market','竞争图谱','Network'],['nav:world','world','社会产业','Society'],['nav:log','log','年度纪事','Timeline']]],
+ [L('研究工具','Research'),[['nav:compare','compare','情景对比','Compare'],['nav:sample','chart','概率实验','Monte Carlo'],['nav:history','reset','历史回测','Backtests'],['oracle','ai','AI 事件与登录','AI events & login']]],
+ [L('我的模拟','My world'),[['save','save','存档','Saves'],['help','book','模型说明','Model guide']]]];
+ modal(L('更多','More'),parts.map(([name,items])=>'<section class="menu7"><h3>'+name+'</h3><div>'+items.map(([a,i,zh,en])=>btn(a,L(zh,en),i,page===a.slice(4)?'btn active7':'btn')).join('')+'</div></section>').join(''))
+}
+function start7(){
+ const w=current(),live=w.companies.filter(x=>!x.dead&&x.rev>0),n=Math.min(5,E.end-w.year);
+ if(!n||live.length<2){
+  $('#view').innerHTML='<section class="panel pad"><h2>'+L('本轮模拟已结束','Simulation complete')+'</h2><div class="row">'+btn('nav:log',L('回顾历程','Timeline'))+btn('reset',L('重新开始','Restart'))+'</div></section>';return
+ }
+ const ids=duel7.ids;
+ for(let i=0;i<2;i++)if(!live.some(x=>x.id===ids[i]))ids[i]=live.find(x=>x.id!==ids[1-i]).id;
+ const firms=ids.map(id=>byId(w,id)),sorted=live.slice().sort((a,b)=>mn(a).localeCompare(mn(b)));
+ const presets=Object.fromEntries(Object.keys(E.presets).map((p,i)=>[p,english?['Balanced','AI boom','Local first','Tight regulation','Seat crisis','Robotics wave'][i]:p]));
+ const choices={live:L('当前世界','Current world'),...presets};
+ const player=(c,i)=>`<div class="player7" style="--p:${i?'#ffb477':'#54f4c7'};--wait:${i?'-.65':'-.2'}s">
+ <div class="stage7">${life5(c,i+1,true)}</div>
+ <label class="team7">${logo(c)}<b>${esc(mn(c))}</b>${ico('down',17)}
+ <select id="pick7${i}" aria-label="${L('公司','Company')} ${i+1}">${opt(Object.fromEntries(sorted.filter(x=>x.id!==ids[1-i]).map(p=>[p.id,mn(p)])),c.id)}</select></label>
+ <div class="num7" id="num7${i}">${money6(c.rev)}</div></div>`;
+ $('#view').innerHTML=`<section class="duel7">
+ <div class="skyline7"><div class="art7" aria-hidden="true"><canvas width="780" height="112"></canvas></div>
+ <div class="eyebrow7">${w.year} — ${w.year+n}　 /　 ${live.length} ${L('家公司','COMPANIES')}</div>
+ <h1 id="question7">${L('未来'+'一二三四五'[n-1]+'年，谁的营收增长更快？','Who grows faster in '+n+' '+(n===1?'year':'years')+'?')}</h1>
+ <div class="match7">${player(firms[0],0)}<strong class="vs7">VS</strong>${player(firms[1],1)}</div></div>
+ <div class="control7"><div id="stage7">
+ <div class="setup7"><label>${L('情景','Scenario')} <select id="preset7">${opt(choices,duel7.preset)}</select></label>
+ ${btn('race',L('开始推演','Simulate'),'play','btn primary')}</div>
+ <p>${L('点击公司名更换选手。按营收增幅对比，不改变存档。','Choose either name to switch companies. Compare revenue growth without changing your save.')}</p>
+ </div></div></section>`;
+ const cv=$('.art7 canvas');cv.getContext('2d').drawImage($('#city'),0,0);
+ ids.forEach((_,i)=>$('#pick7'+i).onchange=e=>{ids[i]=e.target.value;start7()});
+ $('#preset7').onchange=e=>duel7.preset=e.target.value
+}
+function race7(){
+ const w=current(),ids=duel7.ids.slice(),n=Math.min(5,E.end-w.year);
+ const sample=structuredClone(w);
+ if(duel7.preset!=='live')sample.p=E.settings(duel7.preset);
+ const rows=E.run(sample,n).map(frame=>ids.map(id=>byId(frame,id)));
+ const stage=$('#stage7'),q=$('#question7'),start=rows[0],growth=(c,i)=>100*(c.rev/start[i].rev-1);
+ const cap=Math.max(100,...rows.flatMap(row=>row.map((c,i)=>100+growth(c,i))));
+ const attr=rows.at(-1).map((c,i)=>growth(c,i));
+ const fast=attr[0]>=attr[1]?0:1,spread=Math.abs(attr[0]-attr[1]);
+ const tie=spread<.05,champ=rows.at(-1)[fast];
+ stage.innerHTML=`<div class="race7">${start.map((c,i)=>'<div><b>'+esc(mn(c))+'</b><div><i style="width:'+10000/cap+'%"></i></div><output>0%</output></div>').join('')}</div><div id="after7" aria-live="polite"></div>`;
+ function frame(j){
+  if(!stage.isConnected)return;
+  q.textContent=w.year+j+' · '+L('累计营收增幅','Revenue growth');
+  rows[j].forEach((c,i)=>{
+   $('#num7'+i).textContent=c.dead?L('已退出','Exited'):money6(c.rev);
+   const bar=$$('.race7 i')[i];bar.style.width=100*(100+growth(c,i))/cap+'%';
+   $$('.race7 output')[i].textContent=(growth(c,i)>0?'+':'')+growth(c,i).toFixed(1)+'%';
+  });
+  if(j<n){setTimeout(()=>frame(j+1),480);return}
+  q.textContent=tie?L('双方增幅持平','A close tie'):mn(champ)+L(' 的增幅领先',' leads by ')+' '+spread.toFixed(1)+L(' 个百分点',' pp');
+  if(!tie)$$('.player7')[fast].classList.add('winner7');
+  const factors={};
+  for(const row of rows.slice(1))row.forEach((c,i)=>{for(const [k,v] of Object.entries(c.parts))factors[k]=(factors[k]||0)+v*(i===fast?1:-1)});
+  const key=Object.keys(factors).sort((a,b)=>factors[b]-factors[a])[0];
+  const loser=start[1-fast];
+  $('#after7').innerHTML=`<p>${!tie&&factors[key]>0?L('领先方最大的年度平均优势：','Top average annual edge: ')+'<b>'+esc(key)+' +'+(factors[key]/n).toFixed(1)+' pp</b> · ':''}${L('接管从原存档 ','Manage from the original save in ')+w.year+L(' 年开始','')}</p>
+  <div class="row">${btn('again',L('换个情景','Try again'),'reset')}${btn('office:view-'+loser.id,L('接管 ','Manage ')+esc(mn(loser))+' →','','btn primary')}</div>
+  <details><summary>${L('查看逐年营收','Annual revenue')}</summary><table><thead><tr><th>${L('年份','Year')}</th>${start.map(c=>'<th>'+esc(mn(c))+'</th>').join('')}</tr></thead><tbody>${rows.map((r,j)=>'<tr><td>'+(w.year+j)+'</td>'+r.map(c=>'<td>'+money6(c.rev)+'</td>').join('')+'</tr>').join('')}</tbody></table></details>`
+ }
+ frame(matchMedia('(prefers-reduced-motion: reduce)').matches?n:0)
+}
+
+
 function fresh(){return {history:[E.initial()],ids:['OAI','ANT','ms','PATH','sf','cur','SPCX','TSLA','GOOGL','META','NVDA'],metric:'index',span:10}}
-let filter='all',query='',offset=0;let state=fresh(),page=['game','lab','ceo'].includes(location.hash.slice(1))?location.hash.slice(1):location.hash==='#backtest'?'history':location.hash==='#market'?'market':'home',sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
+let filter='all',query='',offset=0;let state=fresh(),page=entry7(),sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
 
 function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').className='show';toastTimer=setTimeout(()=>$('#toast').className='',3100)}
 function scenario(p){return Object.keys(E.presets).find(k=>Object.keys(p).every(x=>p[x]===E.settings(k)[x]))||'自定义情景'}
@@ -584,8 +657,8 @@ const revenue5=v=>'$'+(v/10).toLocaleString('en-US',{maximumFractionDigits:3})+'
 const button5=(a,l,cls='btn',attr='')=>btn('five:'+a,l,'',cls,attr);
 const selector5=()=>`<select id="boss5" aria-label="${L('公司','Company')}">${current().companies.slice().sort((a,b)=>mn(a).localeCompare(mn(b))).map(c=>`<option value="${c.id}" ${c.id===get5().id?'selected':''}>${esc(mn(c))} ${c.dead?'†':''}</option>`).join('')}</select>`;
 const strategies5={auto:['自主经营','Autopilot'],agent:['投资 Agent','Build agents'],price:['按成果收费','Outcome pricing'],local:['本地 AI','Local AI'],moat:['数据护城河','Data moat'],efficiency:['精益自动化','Automation'],balanced:['均衡发展','Balanced']};
-function life5(c,i){
- const colors=['#ffbd8a','#ac7154','#ecaa81','#f9d3ac','#c28769'],hair=['#27325b','#4b2c46','#edab5b','#615082','#29385a'],p=c.id.split('').reduce((s,x)=>s+x.charCodeAt(0),0);
+function life5(c,i,duel=false){
+ const colors=['#ffbd8a','#ac7154','#ecaa81','#f9d3ac','#c28769'],hair=['#27325b','#4b2c46','#edab5b','#615082','#29385a'],p=c.id.split('').reduce((s,x)=>s+x.charCodeAt(0),0)+(duel&&i===2?1:0);
  return `<svg viewBox="0 0 48 64" aria-hidden="true" class="avatar5" style="--skin:${colors[p%5]};--hair:${hair[p%5]}">
  <ellipse cx="24" cy="60" rx="18" ry="3" fill="#06192b" opacity=".7"/>
  <path class="shoe5" d="M13 49h9v10H9v-5h4Z" fill="#12223c"/><path class="shoe5 r5" d="M26 49h9v5h4v5H26Z" fill="#12223c"/>
@@ -778,7 +851,7 @@ function lab5(){
  $('#view').innerHTML=`<section class="panel pad lab5"><div class="row whead5">${title('ai',L('决策实验室','Decision lab'))}<div class="segments">${button5('qa','Q/A',q?'on':'')}${button5('what','What-if',q?'':'on')}</div>${selector5()}<b>${w.year}</b></div>
  <div class="labGrid"><div><label class="field">${L('你的问题','Your question')}<textarea id="ask5" rows="3" maxlength="320">${esc(world5.question||sample)}</textarea></label>
  <div class="row">${button5('ai',L('询问 AI','Ask AI'),'btn primary')}${button5('copy',L('复制提问和数据','Copy prompt & data'))}<a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a></div>
- <p class="sub">${desktop?L('使用已连接的 ChatGPT 计划，会消耗用量。请先通过「问 AI」登录。','Uses plan quota. Sign in via AI events first.'):L('网页版支持浏览器内置 AI。若不可用，复制提问给 ChatGPT 后粘贴回复，或使用桌面版 OAuth。','Uses browser AI when available. Otherwise copy to ChatGPT and paste the reply, or use desktop OAuth.')}</p>
+ <p class="sub">${desktop?L('使用已连接的 ChatGPT 计划，会消耗用量。请先通过「更多 → AI 事件与登录」登录。','Uses plan quota. Sign in via More → AI events & login.'):L('网页版支持浏览器内置 AI。若不可用，复制提问给 ChatGPT 后粘贴回复，或使用桌面版 OAuth。','Uses browser AI when available. Otherwise copy to ChatGPT and paste the reply, or use desktop OAuth.')}</p>
  <details><summary>${L('发送内容','Data sent')}</summary><textarea id="payload5" rows="7" readonly></textarea></details>
  <p id="notice5" role="status"></p><label class="field">${q?L('AI 回复','AI reply'):L('AI 假设 JSON','AI assumptions JSON')}<textarea id="answer5" rows="5" placeholder="${L('等待回答或粘贴回复','Awaiting response or paste here')}"></textarea></label>
  ${q?'':button5('parse',L('读取 AI 假设','Read AI assumptions'))}</div>
@@ -881,8 +954,9 @@ function setupEnglish(){
 
 function renderHeader(){
  const w=current(),left=E.end-w.year;
- $('#nav').innerHTML=['home','ceo','game','lab','market','world','compare','sample','log','history'].map((k,i)=>btn('nav:'+k,['模拟总览','CEO',L('游戏','Play'),'Q/A · What-if','竞争图谱','社会产业','情景对比','概率实验','年度纪事','历史回测'][i],['overview','cup','play','ai','market','world','compare','chart','log','reset'][i],page===k?'on':'')).join('');
- $('#tools').innerHTML=appearance()+button5('language',english?'中文':'EN','lang5')+btn('oracle','<span class="txt">问 AI</span>','ai','oracle','aria-label="询问大模型"')+btn('help','<span class="txt">模型说明</span>','book','','aria-label="模型说明"')+btn('save','<span class="txt">存档</span>','save','btn','aria-label="存档"');
+ const main7=[['start','对决','Duel'],['ceo','CEO','CEO'],['home','总览','Overview'],['lab','AI 实验室','AI Lab']];
+ $('#nav').innerHTML=main7.map(([k,zh,en])=>btn('nav:'+k,L(zh,en),'',page===k?'on':'')).join('')+btn('menu7',L('更多','More')+ico('down',14),'',main7.some(([k])=>k===page)?'':'on');
+ $('#tools').innerHTML=appearance()+button5('language',english?'中文':'EN','lang5')+btn('save','','save','', 'aria-label="'+L('存档','Saves')+'" title="'+L('存档','Saves')+'"');
  $('#time').innerHTML=`<div class="row"><div class="year">${w.year}<small>年</small></div>${btn('scenario',scenario(w.p)+ico('down',15),'world','btn scenario')}</div>
  <div class="row">${btn('go:1',left?'推进 1 年':'推演结束','play','btn primary',left?'':'disabled')}${btn('go:5','推进 '+(Math.min(left,5)||5)+' 年','fast','btn',left?'':'disabled')}${w.year>E.start?btn('back','','undo','btn icon','title="回退 1 年" aria-label="回退 1 年"'):''}${btn('reset','','reset','btn icon','title="重新开始" aria-label="重新开始"')}</div>`;
  panorama(w.year);
@@ -897,10 +971,11 @@ function controls(){
  <div class="settingEnd head">${btn('seed','随机种子 · '+current().seed,'ai','')}${btn('help','参数说明','info','')}</div></section>`
 }
 function render(){
- pauseMap();stopSample();renderHeader();$('#hero').hidden=['history','market','game','lab','ceo'].includes(page);
+ pauseMap();stopSample();renderHeader();$('#hero').hidden=['start','history','market','game','lab','ceo'].includes(page);
  if(page!=='game')document.body.classList.remove('immersive');
- const route=['game','lab','ceo'].includes(page)?'#'+page:page==='market'?'#market':page==='history'?'#backtest':'';
- if((route||['#market','#backtest','#game','#lab','#ceo'].includes(location.hash))&&location.hash!==route)history.replaceState(null,'',location.pathname+location.search+route);
+ const route=routes7[page]?'#'+routes7[page]:'';
+ if((route||entry7()!=='start')&&location.hash!==route)history.replaceState(null,'',location.pathname+location.search+route);
+ if(page==='start'){$('#statusline').innerHTML='';return start7()}
  if(page==='ceo'){$('#statusline').innerHTML='';return office6()}
  if(page==='game'||page==='lab'){$('#statusline').innerHTML='';return page==='game'?play5():lab5()}
  if(page==='market'){$('#statusline').innerHTML='';mountMap();return}
@@ -1116,6 +1191,9 @@ function advance(n){
 async function action(str){
  const [a,k]=str.split(':'),w=current();
  switch(a){
+ case 'menu7':return menu7();
+ case 'race':return race7();
+ case 'again':return start7();
  case 'office':dialog.close();return act6(k);
  case 'five':return five(k);
  case 'btreset':Object.assign(bt,{sample:'',group:'',ticker:'',year:'',order:'year'});return render();
@@ -1127,7 +1205,7 @@ async function action(str){
  case 'rawfacts':return historyExport(true);
  case 'btcsv':return historyExport(false);
  case 'map':return mapAction(k);
- case 'nav':if(k==='market'&&page!=='market')return mapAction('open');page=k;if(k==='compare'&&scenario(w.p)===other)other=other==='均衡演进'?'席位危机':'均衡演进';render();window.scrollTo(0,0);return;
+ case 'nav':dialog.close();if(k==='market'&&page!=='market')return mapAction('open');page=k;if(k==='compare'&&scenario(w.p)===other)other=other==='均衡演进'?'席位危机':'均衡演进';render();window.scrollTo(0,0);return;
  case 'close':dialog.close();return;
  case 'go':return advance(+k);
  case 'back':toast('已回退至 '+(w.year-1)+' 年');if(state.history.length>1){state.history.pop();if(state.career?.year>=current().year)delete state.career;state.ids=state.ids.filter(id=>byId(current(),id));if(!state.ids.length)state.ids=['ms']}break;
