@@ -1,0 +1,7 @@
+.openai/
+dist/*.zip
+dist/research/
+.env*
+node_modules/
+.DS_Store
+VentureAtlas-*.json

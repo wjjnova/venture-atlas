@@ -1,0 +1,504 @@
+// Revenue unit: USD 100 million. All attributes and elasticities are game assumptions.
+const Engine = (() => {
+ const start=2026, end=2046;
+ const traits={data:'数据护城河',record:'系统记录强度',agent:'Agent 能力',domain:'领域专长',seat:'席位收入占比',risk:'套利脆弱性',local:'本地 AI 适应性',growth:'增长潜力'};
+ const params={
+  ai:['AI 能力提升速度','决定 Agent 在界面操作、工具调用和命令行任务上的可靠性提升速度。'],
+  cost:['AI 成本下降速度','每年推理成本降幅，上限为 80%。低成本也会降低自建软件门槛。'],
+  local:['本地 AI 普及速度','端侧和私有部署的扩散速度。模型越便宜，扩散越快。'],
+  reg:['监管强度','数据主权和责任追溯要求。强监管有利于可信记录系统，也会限制外部 Agent。'],
+  trust:['社会接受度','员工与客户愿意把工作交给 Agent 的程度，影响自动化渗透率。'],
+  economy:['经济景气度','50 为中性。景气时企业增加采购，低迷时更倾向于整合席位。'],
+  price:['定价转型速度','推动企业从按席位收费转向按用量或成果收费。']
+ };
+ const presets={
+  '均衡演进':[55,35,45,50,65,60,55],
+  '智能爆发':[96,65,55,20,92,72,65],
+  '本地优先':[75,70,100,55,85,52,40],
+  '强监管时代':[42,32,40,96,40,52,45],
+  '席位危机':[90,72,90,18,98,22,5]
+ };
+ function settings(name){return Object.fromEntries(Object.keys(params).map((k,i)=>[k,presets[name][i]]))}
+ const paths={
+  ms:'https://www.microsoft.com/investor/reports/ar25/',
+  sf:'https://investor.salesforce.com/news/news-details/2025/Salesforce-Announces-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx',
+  ad:'https://www.sec.gov/Archives/edgar/data/796343/000079634326000045/adbe2025annualreporta.pdf',
+  adp:'https://www.sec.gov/Archives/edgar/data/8670/000130817926000409/adp015474-def14a.htm',
+  now:'https://investor.servicenow.com/news/news-details/2026/ServiceNow-Reports-Fourth-Quarter-and-Full-Year-2025-Financial-Results-Board-of-Directors-Authorizes-Additional-5B-for-Share-Repurchase-Program/default.aspx',
+  wd:'https://investor.workday.com/news-and-events/press-releases/news-details/2025/Workday-Announces-Fiscal-2025-Fourth-Quarter-and-Full-Year-Financial-Results-02-25-2025/default.aspx'
+ };
+ const seeds=[
+ ['ms','Microsoft','云与办公',2817.24,91,84,90,79,38,28,86,73],
+ ['sf','Salesforce','客户关系',378.95,89,94,76,90,78,67,45,57],
+ ['ad','Adobe','创意设计',237.69,64,40,70,86,88,87,58,52],
+ ['adp','ADP','薪酬管理',205.609,90,98,42,98,27,18,52,39],
+ ['now','ServiceNow','企业工作流',132.78,88,93,82,91,65,47,67,78],
+ ['wd','Workday','人力资源',84.46,90,96,57,92,74,49,42,62],
+ ['cur','Cursor','编程助手',10,46,20,98,93,72,88,72,99],
+ ['ic','Intercom','客户服务',3.6,64,62,83,84,56,65,44,66],
+ ['gl','Glean','企业搜索',2.5,60,25,88,74,82,84,57,91],
+ ['tip','Tipalti','财务支付',2.1,78,86,54,91,22,32,49,62],
+ ['si','Sierra','客户服务',1.4,58,34,96,90,10,61,41,97]
+ ];
+ const strategies={'balanced':['均衡发展','兼顾能力和业务增长，无额外转型支出。'],'agent':['投资 Agent','加快 Agent 能力提升，每年消耗 2 个增长百分点。'],'local':['布局本地 AI','加速本地适配，每年消耗 1.5 个增长百分点。'],'price':['按成果收费','加速降低席位占比，每年消耗 1.8 个增长百分点。'],'moat':['深耕数据','强化数据和记录壁垒，每年消耗 1.2 个增长百分点。']};
+ const clamp=(n,min=0,max=100)=>Math.max(min,Math.min(max,n));
+ function company([id,name,sector,rev,...t]){
+  let c={id,name,sector,rev,base:rev,first:start,strategy:'balanced',rate:null,parts:{},...Object.fromEntries(Object.keys(traits).map((k,i)=>[k,t[i]]))};
+  c.health=foundation(c);return c
+ }
+ function foundation(c){return clamp(10+.16*c.data+.17*c.record+.15*c.agent+.12*c.domain+.1*c.local+.09*c.growth+.12*(100-c.risk)+Math.min(9,2.5*Math.log10(c.rev+1)))}
+ function rank(list){return list.sort((a,b)=>b.rev-a.rev||a.id.localeCompare(b.id)).map((c,i)=>({...c,rank:i+1}))}
+ function legacyStart(){return {year:start,ai:.62,cost:1,local:.15,adopt:.32,companies:rank(seeds.map(company)),p:settings('均衡演进'),seed:42}}
+ // Deterministic company and market shocks. Identical for every scenario with the same seed.
+ function noise(w,key){
+  let h=2166136261;
+  for(let ch of w.seed+'-'+w.year+'-'+key) h=Math.imul(h^ch.charCodeAt(0),16777619);
+  h=Math.imul(h^(h>>>16),0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);
+  return ((h^(h>>>16))>>>0)/2147483648-1
+ }
+
+ // Sector assumptions: knowledge work, physical tasks, consumer exposure,
+ // liability, structural growth %, contribution margin %, digitization.
+ const sectors={
+  saas:['企业软件',.96,.05,.10,.58,6.5,22,.86],
+  model:['前沿模型',.95,.05,.22,.55,12,21,.96],
+  cloud:['云与算力',.78,.32,.12,.58,8,21,.92],
+  chips:['芯片与设备',.64,.66,.22,.42,6,22,.75],
+  devices:['硬件与网络',.55,.66,.52,.4,4,17,.69],
+  internet:['平台与媒体',.82,.15,.85,.43,5,19,.83],
+  retail:['零售与电商',.38,.75,.95,.22,3,7,.48],
+  food:['食品与餐饮',.25,.82,.85,.25,3,12,.32],
+  health:['医疗与制药',.67,.42,.43,.98,5,16,.48],
+  energy:['能源与公用事业',.35,.63,.32,.91,3,15,.39],
+  industrial:['工业与制造',.39,.91,.24,.52,3,12,.44],
+  mobility:['汽车与机器人',.46,.93,.64,.76,5,11,.56],
+  transit:['物流与出行',.36,.91,.77,.64,4,9,.48],
+  finance:['金融与支付',.91,.12,.51,.99,4,18,.72],
+  security:['安全与运维',.89,.12,.08,.89,7,19,.8]
+ };
+ const catalog={
+  model:'OAI OpenAI 150;ANT Anthropic 70;XAI xAI 18;MSTL Mistral 3;DS DeepSeek 6',
+  saas:'PATH UiPath 16;ADSK Autodesk 65;CDNS Cadence 50;INTU Intuit 185;PLTR Palantir 45;ROP Roper 75;SNPS Synopsys 72;TRI Thomson_Reuters 76;PAYX Paychex 60;SHOP Shopify 110;SAP SAP 390;ORCL Oracle 580;HUBS HubSpot 32',
+  cloud:'CRWV CoreWeave 52;NBIS Nebius 5;IBM IBM 650',
+  chips:'AMD AMD 350;ADI Analog_Devices 110;AMAT Applied_Materials 280;ARM Arm 42;ASML ASML 350;ALAB Astera_Labs 9;AVGO Broadcom 640;INTC Intel 530;KLAC KLA 120;LRCX Lam_Research 190;MRVL Marvell 80;MCHP Microchip 45;MPWR Monolithic_Power 28;MU Micron 380;NVDA NVIDIA 1650;NXPI NXP 120;QCOM Qualcomm 440;TER Teradyne 32;TXN Texas_Instruments 175;TSM TSMC 1200',
+  devices:'AAPL Apple 4100;CSCO Cisco 570;LITE Lumentum 20;SNDK SanDisk 75;STX Seagate 92;WDC Western_Digital 95;TMUS T-Mobile 860;CMCSA Comcast 1200',
+  internet:'GOOGL Alphabet 3800;META Meta 2000;APP AppLovin 55;NFLX Netflix 450;TTWO Take-Two 60;MSTR Strategy 5;DIS Disney 930',
+  retail:'AMZN Amazon 7000;WMT Walmart 6800;COST Costco 2700;MELI MercadoLibre 270;PDD PDD 620;ROST Ross_Stores 220;ORLY O’Reilly 175;CPRT Copart 48;TGT Target 1050;HD Home_Depot 1600',
+  food:'CCEP Coca-Cola_Europacific 230;KDP Keurig_Dr_Pepper 160;MDLZ Mondelez 380;MNST Monster_Beverage 80;PEP PepsiCo 930;SBUX Starbucks 370;MCD McDonald’s 260;KO Coca-Cola 470',
+  health:'ALNY Alnylam 35;AMGN Amgen 360;DXCM Dexcom 46;GEHC GE_HealthCare 210;GILD Gilead 290;IDXX IDEXX 43;ISRG Intuitive_Surgical 98;MRNA Moderna 21;REGN Regeneron 145;VRTX Vertex 120;UNH UnitedHealth 4400;LLY Eli_Lilly 620',
+  energy:'AEP American_Electric_Power 210;BKR Baker_Hughes 280;CEG Constellation_Energy 245;EXC Exelon 230;FANG Diamondback_Energy 145;XEL Xcel_Energy 145;XOM ExxonMobil 3300;CVX Chevron 1900',
+  industrial:'AXON Axon 27;CTAS Cintas 105;FAST Fastenal 82;FER Ferrovial 110;HONA Honeywell_Aerospace 175;HON Honeywell 220;LIN Linde 340;RKLB Rocket_Lab 7;SPCX SpaceX 170;CAT Caterpillar 670;DE Deere 460;GE GE_Aerospace 420',
+  mobility:'PCAR PACCAR 290;TSLA Tesla 970;GM General_Motors 1850;F Ford 1850;ABB ABB 340;FIG Figure_AI 1;BOT Boston_Dynamics 2',
+  transit:'ABNB Airbnb 120;BKNG Booking 265;CSX CSX 140;DASH DoorDash 135;MAR Marriott 265;ODFL Old_Dominion 56;UPS UPS 890;FDX FedEx 890;UBER Uber 510',
+  finance:'PYPL PayPal 330;JPM JPMorgan_Chase 1760;BAC Bank_of_America 1100;GS Goldman_Sachs 580;V Visa 400;MA Mastercard 325;AXP American_Express 720',
+  security:'CRWD CrowdStrike 44;DDOG Datadog 34;FTNT Fortinet 67;PANW Palo_Alto_Networks 92;ZS Zscaler 28'
+ };
+ const ndx=new Set('ADBE AMD ABNB ALNY GOOGL AMZN AEP AMGN ADI AAPL AMAT APP ARM ASML ALAB ADSK ADP AXON BKR BKNG AVGO CDNS CTAS CSCO CCEP CMCSA CEG CPRT CRWV COST CRWD CSX DDOG DXCM FANG DASH EXC FAST FER FTNT GEHC GILD HONA HON IDXX INTC INTU ISRG KDP KLAC LRCX LIN LITE MAR MRVL MELI META MCHP MU MSFT MRNA MDLZ MPWR MNST NBIS NFLX NVDA NXPI ORLY ODFL PCAR PLTR PANW PAYX PYPL PDD PEP QCOM REGN RKLB ROP ROST SNDK STX SHOP SPCX SBUX MSTR SNPS TMUS TTWO TER TSLA TXN TRI VRTX WMT WDC WDAY XEL'.split(' '));
+ const special={
+  OAI:[84,39,99,95,19,51,37,98],ANT:[79,38,99,96,12,46,50,98],DS:[58,21,95,87,10,71,99,95],MSTL:[54,22,91,85,20,68,94,86],XAI:[80,25,92,86,23,58,54,91],
+  PATH:[72,64,84,93,68,78,81,66],GOOGL:[97,69,97,91,10,46,88,85],META:[94,43,91,84,3,39,94,78],NVDA:[83,48,94,97,1,27,98,95],TSLA:[89,44,86,93,1,39,90,84],AMZN:[95,90,88,90,3,34,80,75],
+  FIG:[49,28,91,94,4,46,82,95],BOT:[69,44,88,96,2,42,80,75],SAP:[94,99,69,97,68,44,72,53],ORCL:[95,97,77,92,43,36,84,65]
+ };
+ const labs={OAI:1,ANT:1,GOOGL:.92,META:.8,DS:.77,MSTL:.56,XAI:.68};
+ const builders={TSLA:1,ABB:.95,FIG:1,BOT:1,ISRG:.65,NVDA:.6,HON:.45};
+ Object.assign(params,{
+  robots:['机器人进步速度','影响物理任务的自动化可行性，受制造企业研发和技术突破影响。'],
+  retrain:['再就业与转岗','决定每年有多少失业者能重返就业市场，缓解需求下滑。'],
+  action:['社会动员强度','影响抵制、罢工和政治压力。'],
+  rivalry:['竞争与交易活跃度','改变每年可争夺的客户预算、合作和并购提案频率。']
+ });
+ Object.values(presets).forEach((a,i)=>a.push(...[[50,58,54,55],[79,40,56,76],[70,54,58,74],[35,70,75,38],[85,16,88,94]][i]));
+ presets['机器替代浪潮']=[84,65,75,42,94,49,50,100,12,98,72];
+ strategies.auto=['自主经营','每年根据本地化、席位风险和竞争差距自行决策。'];
+ strategies.efficiency=['精益自动化','加速数字化和生产自动化，每年投入营收的 1.5%。'];
+ for(let k of ['agent','price','moat','local'])strategies[k][1]=strategies[k][1].replace(/消耗 (.*?) 个增长百分点/,'投入营收的 $1%');
+ function enrich(c,group,ticker=c.id,mode='auto'){
+   let digit=sectors[group][7],cash=.18+.29*c.health/100;
+   return {...c,group,ticker,strategy:mode,decision:'balanced',digit,automation:.06+.12*digit,cash:c.rev*cash,margin:sectors[group][6],priceIndex:100,costIndex:100,pressure:0,ally:null,until:0}
+ }
+ function fromLine(row,g){
+  const [id,title,r]=row.split(' '),s=sectors[g],j=n=>noise({seed:65,year:2026},id+n),sw=g==='saas'||g==='security';
+  const attr=special[id]||[53+s[4]*24+17*j(1),39+s[4]*37+17*j(2),25+56*s[7]+16*j(3),81+15*j(4),sw?62+23*j(5):6+6*j(5),20+47*s[1]+18*j(6),35+33*s[7]+23*j(7),38+s[5]*3+17*j(8)].map(v=>Math.round(clamp(v)));
+  return enrich(company([id,title.replaceAll('_',' '),s[0],+r,...attr]),g)
+ }
+
+ // Historical calibration. Revenue figures are native currency millions, never USD mix.
+ const facts=typeof AnnualFacts!=='undefined'?AnnualFacts:require('./history.js');
+ const fx={USD:1,EUR:.886,CNY:7.129,TWD:31.167};
+ const bWhite=100*(1811+666)/(73149+17110),bBlue=100*(747+1089)/(15298+20859);
+ const delta=(a,b)=>clamp(Math.log(a/b),-.50,.50);
+ function triple(d,t){return [d.earn[t],d.earn[t-1],d.earn[t-2]].every(v=>Number.isFinite(v)&&v>0)}
+ function fit(end,panel=facts){
+  // Ridge on centered log growth. No fitted effects based on sector or issuer.
+  const rows=[];
+  for(const d of Object.values(panel)){
+   for(let y=2015;y<=end;y++){
+    let e=d.earn;
+    if(!triple(d,y-1)||!(e[y]>0))continue;
+    rows.push([delta(e[y-1],e[y-2]),delta(e[y-2],e[y-3]),delta(e[y],e[y-1])])
+   }
+  }
+  const n=rows.length;
+  if(!n)throw Error('Missing training observations');
+  const [u,v,z]=[0,1,2].map(i=>rows.reduce((s,r)=>s+r[i],0)/n);
+  let xx=1,xy=0,yy=1,xz=0,yz=0;
+  for(const [a,b,c] of rows){xx+=(a-u)**2;xy+=(a-u)*(b-v);yy+=(b-v)**2;xz+=(a-u)*(c-z);yz+=(b-v)*(c-z)}
+  let det=xx*yy-xy*xy,b1=(xz*yy-yz*xy)/det,b2=(yz*xx-xz*xy)/det;
+  return {end,n,b0:z-b1*u-b2*v,b1,b2}
+ }
+ function calibrated(coef,lag){
+  return 100*Math.expm1(coef.b0+coef.b1*delta(lag[0],lag[1])+coef.b2*delta(lag[1],lag[2]))
+ }
+ const latest=fit(2025);
+ function initializeFacts(c){
+  const d=facts[c.ticker];if(!d)return;
+  const r=d.earn[2025],split=c.ticker==='HON',liquid=!['JPM','BAC','GS','AXP','HON'].includes(c.ticker);
+  c.base=c.rev=(r-(split?facts.HONA.earn[2025]:0))/fx[d.curr]/100;
+  c.health=foundation(c);
+  c.cash=liquid&&d.cash!=null?d.cash/fx[d.curr]/100:c.rev*(.18+.29*c.health/100);
+  if(d.oi!=null&&!split)c.margin=clamp(100*d.oi/r,-55,46);
+  c.vintage=2025;
+  if(triple(d,2025)&&!split){
+   c.lag=[2025,2024,2023].map(y=>d.earn[y]/fx[d.curr]/100);
+   c.refGrowth=c.growth
+  }
+ }
+ function distributeBudget(list){
+  const segments=new Map();
+  for(const q of list){let k=market(q.candidate);if(!segments.has(k))segments.set(k,[]);segments.get(k).push(q)}
+  redistribute(list,.16);
+  for(const segment of segments.values())redistribute(segment,.84)
+ }
+ function demand(c,coef,yearOffset){
+  const fallback=sectors[c.group][5]*(.38+.62*Math.pow(.93,yearOffset))+.062*(c.growth-60);
+  return c.lag?calibrated(coef,c.lag)+.062*(c.growth-c.refGrowth):fallback
+ }
+ function weight(basic,utility){return basic**.94*Math.exp(utility*.95)}
+ function migrate(q){return q.basic+q.gain}
+ // This predictor does not read targets. It is also tested on physically truncated panels.
+ function predictAt(meta,origin,horizon,panel=facts){
+  const coef=fit(origin-1,panel),pool=[];
+  for(const {id,name,ticker,group} of meta){
+   const d=panel[ticker];if(!d||!triple(d,origin))continue;
+   const lag=[0,1,2].map(i=>d.earn[origin-i]);
+   pool.push({id,name,ticker,group,origin,horizon,curr:d.curr,originDate:d.dates[origin],
+    growth:60,refGrowth:60,lag,base:lag[0],rev:lag[0],soloLag:lag.slice(),prior:lag[0]/lag[1],industry:lag[0]})
+  }
+  for(let j=0;j<horizon;j++){
+   const groups=new Map();
+   for(let c of pool){
+    let basic=c.rev*(1+demand(c,coef,j)/100);
+    c.soloLag=[c.soloLag[0]*(1+calibrated(coef,c.soloLag)/100),...c.soloLag.slice(0,2)];
+    c.industry*=1+demand({group:c.group,growth:60},coef,j)/100;
+    // Only firms in the same currency and fiscal closing month share a budget.
+    const key=c.group+c.curr+c.originDate.slice(0,7);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push({candidate:c,gain:0,basic,contest:.15,weight:weight(basic,0)})
+   }
+   for(const list of groups.values()){
+    distributeBudget(list);
+    for(let q of list){const c=q.candidate;c.rev=migrate(q);c.lag=[c.rev,...c.lag.slice(0,2)]}
+   }
+  }
+  return pool.map(c=>({id:c.id,name:c.name,ticker:c.ticker,group:c.group,origin,horizon,year:origin+horizon,curr:c.curr,originDate:c.originDate,
+    model:c.rev,solo:c.soloLag[0],flat:c.base,trend:c.base*c.prior**horizon,industry:c.industry,train:coef.end,trainN:coef.n}))
+ }
+ function backtest(horizon=1,panel=facts){
+  const meta=roster().map(({id,name,ticker,group})=>({id,name,ticker,group})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
+  let result=[];
+  for(let origin=Math.max(2017,2019-horizon);origin+horizon<=2025;origin++){
+   const predictions=predictAt(meta,origin,horizon,panel);
+   for(const r of predictions){
+    const d=panel[r.ticker],actual=d.earn[r.year];if(!(actual>0))continue;
+    result.push({...r,actual,date:d.dates[r.year],flag:d.flag.some(y=>y>=origin-2&&y<=r.year)||(d.breakAt>origin-2&&d.breakAt<=r.year)})
+   }
+  }
+  return result
+ }
+ function metrics(rows,key='model'){
+  if(!rows.length)return null;
+  const abs=rows.map(r=>Math.abs(r[key]/r.actual-1)*100).sort((a,b)=>a-b);
+  const n=rows.length,usd=rows.filter(r=>r.curr==='USD'),t=usd.reduce((s,c)=>s+c.actual,0);
+  return {n,usd:usd.length,median:(abs[Math.floor(n/2)]+abs[Math.floor((n-1)/2)])/2,
+   mape:abs.reduce((s,x)=>s+x,0)/n,wape:t?100*usd.reduce((s,c)=>s+Math.abs(c[key]-c.actual),0)/t:null,
+   bias:rows.reduce((s,c)=>s+(c[key]/c.actual-1)*100,0)/n,
+   win:100*rows.filter(c=>Math.abs(c[key]-c.actual)<Math.abs(c.flat-c.actual)).length/n}
+ }
+
+
+ function roster(){
+   let companies=seeds.map(row=>enrich(company(row),row[0]==='ms'?'cloud':row[0]==='tip'?'finance':'saas',({ms:'MSFT',wd:'WDAY',ad:'ADBE',adp:'ADP',sf:'CRM',now:'NOW'})[row[0]]||row[0]));
+   for(let [g,lines] of Object.entries(catalog))companies.push(...lines.split(';').map(row=>fromLine(row,g)));
+   return companies
+ }
+ function initial(){
+   const companies=roster();companies.forEach(initializeFacts);
+   return {edition:3,year:start,ai:.62,cost:1,local:.15,adopt:.32,robot:.22,physical:.11,white:bWhite,blue:bBlue,wage:100,buy:100,unrest:6,build:100,software:100,ban:0,target:'',events:[],companies:rank(companies),p:settings('均衡演进'),seed:42}
+ }
+
+
+ const unit=x=>clamp(x,0,1),prob=(w,k,p)=>(noise(w,k)+1)/2<unit(p);
+ const sum=(arr,f=x=>x)=>arr.reduce((a,c)=>a+f(c),0);
+ function technology(w,live,events){
+  const p=w.p, z=w.shock||{}, lab=live.filter(c=>labs[c.id]),mach=live.filter(c=>builders[c.id]);
+  function strength(c){return (.3+.7*c.health/100)*(.4+.6*c.agent/100)*clamp((c.rev/c.base)**.24,.3,1.5)*(c.decision==='agent'?1.18:1)}
+  const level=(list,t)=>sum(list,c=>strength(c)*t[c.id])/sum(Object.values(t));
+  const labPower=level(lab,labs),botPower=level(mach,builders);
+  const first=(list,t)=>list.reduce((top,c)=>!top||t[c.id]*strength(c)*(1+.25*noise(w,c.id+'R'))>t[top.id]*strength(top)*(1+.25*noise(w,top.id+'R'))?c:top,null);
+  const lead=first(lab,labs),factory=first(mach,builders);
+  const jump=lead&&prob(w,'jump',labPower*p.ai*.005),robotJump=factory&&prob(w,'bot',botPower*p.robots*.004);
+  const open=jump&&prob(w,'open',lead.local*.008);
+  if(z.title)events.push(['外部冲击',z.title]);
+  if(jump)events.push(['前沿突破',lead.name+(open?' 开放高性能小模型，私有部署加速，推理成本额外下降。':' 提高跨应用任务可靠性，更多企业开放自动执行权限。')]);
+  if(robotJump)events.push(['机器人突破',factory.name+' 改善精细操作，制造和物流行业加快部署。']);
+  const ai=unit(w.ai+(1-w.ai)*unit(p.ai*.004*(.36+.82*labPower)+(jump?.17:0)+(z.ai||0)/100));
+  const robot=unit(w.robot+(1-w.robot)*unit(p.robots*.0034*(.35+.88*botPower)+(robotJump?.13:0)+(z.robot||0)/100));
+  const cost=Math.max(.00005,w.cost*(1-p.cost/100)*(open?.66:1));
+  const local=w.local+(1-w.local)*unit(p.local*.01*(.1+.24*(1-cost))+(open?.12:0));
+  const reg=unit((p.reg+(z.reg||0))/100+w.unrest*.002);
+  const trust=unit((p.trust+(z.trust||0))/100-w.unrest*.004);
+  const adopt=w.adopt+(1-w.adopt)*ai*trust*(1-.48*reg)*(.13+.28*(1-cost))*(w.ban&&w.target==='white'?.18:1);
+  const physical=w.physical+(1-w.physical)*robot**1.4*(.16+.25*trust)*(1-.28*reg)*(w.ban&&w.target==='blue'?.15:1);
+  const build=Math.max(1.2,100*(.025+.975*cost**.64)*(1-.6*(ai-.62)));
+  const software=clamp(w.software*.75+.25*(100-(100-build)*(.24+.56*adopt)),12,110);
+  return {ai,cost,local,robot,reg,trust,adopt,physical,build,software,leader:lead?.name||'无',factory:factory?.name||'无'}
+ }
+ function society(w,t,live,events){
+  const p=w.p,z=w.shock||{},macro=(p.economy-50)*.12+noise(w,'macro')*3.3+(z.demand||0);
+  const adoption=sum(live,c=>c.digit)/Math.max(1,live.length);
+  const displacement=(a,b)=>Math.max(0,a-b);
+  const dw=displacement(t.adopt*t.ai,w.adopt*w.ai),db=displacement(t.physical*t.robot,w.physical*w.robot);
+  const whiteBase=w.edition===3?bWhite:4,blueBase=w.edition===3?bBlue:5;
+  const hiring=.045+.43*p.retrain/100;
+  const white=clamp(w.white+(whiteBase-w.white)*hiring+dw*(21+20*adoption)-.14*macro-.28,2,55);
+  const blue=clamp(w.blue+(blueBase-w.blue)*hiring+db*(27+13*adoption)-.15*macro-.28,2,60);
+  const wage=clamp(w.wage*(1.025+.06*dw-.004*(white-whiteBase)-.08*dw*t.ai-.023*t.adopt),32,180);
+  const buy=clamp(100+.17*(wage-100)-.84*(white-whiteBase)-.75*(blue-blueBase)+.48*macro+6*t.physical+.06*(100-t.software),32,145);
+  const unrest=clamp(w.unrest*.52+(.35+p.action*.011)*(.84*Math.max(0,white-whiteBase)+.95*Math.max(0,blue-blueBase)+.57*Math.max(0,100-buy))+noise(w,'social')*3);
+  let target=w.target,ban=Math.max(0,w.ban-1),strike=false,boycott=false;
+  if(w.ban===1)events.push(['政策到期',(target==='white'?'办公室 AI':'工业机器人')+' 部署限制到期。']);
+  if(!ban)target='';
+  if(unrest>18&&prob(w,'strike',(unrest-12)/95)){strike=true;events.push(['劳资冲突','制造、物流和零售员工罢工，实体行业本年产能下降。'])}
+  if(unrest>15&&prob(w,'boycott',unrest*.009)){boycott=true;events.push(['消费抵制','消费者抵制激进自动化，面向个人的高自动化企业失去部分订单。'])}
+  if(!w.ban&&unrest>30&&prob(w,'politics',(unrest-22)*(.006+t.reg*.012))){
+   ban=2;target=white-whiteBase>blue-blueBase?'white':'blue';
+   events.push(['行政禁令',target==='white'?'未来两年限制高暴露行业新增无人值守 AI 工作流，采购与部署放缓。':'未来两年限制高暴露行业新增自动化产线，机器人订单承压。'])
+  }
+  return {white,blue,wage,buy,unrest,ban,target,strike,boycott,macro,dw,db}
+ }
+ function choose(c,x){
+  if(c.strategy!=='auto')return c.strategy;
+  if(c.cash<c.rev*.08)return 'balanced';
+  if(c.seat>42&&x.adopt>.41)return 'price';
+  if(c.local<65&&x.local>.45&&c.risk>50)return 'local';
+  if(sectors[c.group][2]>.5&&c.automation<x.physical*.9)return 'efficiency';
+  if(c.agent<85&&x.ai>.69||labs[c.id]&&c.agent<99.8)return 'agent';
+  if(c.data<75&&x.reg>.66)return 'moat';
+  return 'balanced'
+ }
+
+ // Contested budgets mostly move between direct substitutes. A smaller share
+ // can move across product lines within the same industry.
+ const niches={
+  '服务与销售':'sf ic si HUBS','人员与薪酬':'wd adp PAYX','工程设计':'ad ADSK SNPS CDNS','流程与数据':'PATH now gl SAP PLTR ROP ORCL','编程与财税':'cur INTU TRI',
+  '加速与计算':'NVDA AMD INTC ARM QCOM AVGO MRVL','设备与代工':'TSM ASML AMAT KLAC TER LRCX','存储':'SNDK MU STX WDC','器件':'ALAB ADI TXN MPWR NXPI MCHP',
+  '智能终端':'AAPL','网络通信':'CSCO CMCSA TMUS LITE','媒体内容':'DIS TTWO NFLX','广告与平台':'GOOGL META APP MSTR',
+  '电商':'AMZN MELI PDD','综合零售':'TGT COST WMT ROST','专业零售':'ORLY HD CPRT',
+  '饮料':'KO PEP CCEP KDP MNST','餐饮食品':'MCD SBUX MDLZ','创新药':'ALNY AMGN MRNA VRTX REGN GILD LLY','医疗服务与器械':'GEHC IDXX DXCM ISRG UNH',
+  '公用事业':'AEP CEG EXC XEL','油气':'XOM BKR FANG CVX','航空航天':'HONA SPCX RKLB GE','工业服务':'AXON CTAS FAST FER LIN HON','重型机械':'CAT DE',
+  '汽车':'TSLA GM F PCAR','机器人':'FIG BOT ABB','货运':'CSX FDX UPS ODFL','出行住宿':'BKNG MAR ABNB','配送':'DASH UBER','银行':'JPM BAC GS','支付':'MA V AXP PYPL tip'
+ };
+ const niche=Object.fromEntries(Object.entries(niches).flatMap(([key,s])=>s.split(' ').map(id=>[id,key])));
+ Object.assign(niche,{cur:'开发工具',TRI:'企业信息',INTU:'财税管理'});
+ function market(c){return niche[c.id]||sectors[c.group][0]}
+ function redistribute(list,fraction){
+  const pool=sum(list,q=>q.basic*q.contest),weights=sum(list,q=>q.weight);
+  for(const q of list)q.gain+=fraction*(pool*q.weight/weights-q.basic*q.contest)
+ }
+ // Multinomial choice over normalized task costs. Provider share is a
+ // counterfactual consumer choice, not an observed market statistic.
+ function routes(c,x,seat,record){
+  const friction=(record+c.data+c.domain)/300;
+  const price=.59+.48*seat/100-.19*c.agent/100;
+  const agent=.09+.8*x.cost+1.7*(1-x.ai)+.64*friction+.46*x.reg-.32*c.risk/100;
+  const own=.14+.55*x.build/100+.57*(1-x.local)+.77*friction+.15*x.reg-.23*c.risk/100;
+  const odds=[Math.exp(-3.7*price),x.adopt*Math.exp(-3.7*agent),x.adopt*x.local*Math.exp(-3.7*own)];
+  return odds.map(v=>v/sum(odds))
+ }
+
+
+ const catalogOrder={
+ 云服务:'ms GOOGL AMZN ORCL IBM CRWV',模型调用:'OAI ANT XAI DS MSTL',加速芯片:'NVDA AMD AVGO INTC',电力:'CEG EXC AEP XEL',网络设备:'CSCO LITE',晶圆代工:'TSM INTC',芯片设计:'SNPS CDNS',制造设备:'ASML AMAT KLAC TER',自动化设备:'ABB BOT FIG',物流:'UPS FDX CSX ODFL',广告:'GOOGL META APP',支付:'V MA PYPL',工业软件:'SAP ADSK PLTR',车队设备:'TSLA PCAR GM F',卫星通信:'SPCX TMUS',发射服务:'SPCX RKLB',航空组件:'HONA GE',工程协作:'cur ms',企业检索:'gl ms',流程自动化:'PATH now si',客户管理:'sf ic HUBS',安全防护:'CRWD ZS PANW FTNT',薪酬管理:'wd adp PAYX',创意设计:'ad ADSK',财务管理:'INTU tip SAP'
+ };
+ const chains={saas:'云服务 模型调用 安全防护',model:'云服务 加速芯片 电力',cloud:'加速芯片 电力 网络设备',chips:'晶圆代工 芯片设计 制造设备',devices:'加速芯片 自动化设备 物流',internet:'加速芯片 云服务 安全防护',retail:'物流 广告 支付',food:'物流 广告 支付',health:'云服务 安全防护 流程自动化',energy:'工业软件 自动化设备 安全防护',industrial:'加速芯片 工业软件 物流',mobility:'加速芯片 自动化设备 工业软件',transit:'车队设备 云服务 支付',finance:'云服务 安全防护 流程自动化',security:'云服务 模型调用 网络设备'};
+ const extras={TSLA:'卫星通信',SPCX:'航空组件',META:'卫星通信 工程协作',GOOGL:'发射服务 电力',AMZN:'发射服务 加速芯片',ms:'模型调用 企业检索',NVDA:'云服务',UPS:'卫星通信',F:'卫星通信',OAI:'工程协作',ANT:'工程协作',sf:'企业检索'};
+ const shared=['工程协作','企业检索','流程自动化','客户管理','薪酬管理','创意设计','财务管理'];
+ const hashOrder=s=>{let h=17;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+ function contracts(w){
+  const live=w.companies.filter(c=>!c.dead&&c.rev>0),map=new Map(live.map(c=>[c.id,c])),rows=[],totals=new Map(live.map(c=>[c.id,{sold:0,bought:0}]));
+  for(const b of live){
+   const mix=new Set([...(chains[b.group]+' '+(extras[b.id]||'')).trim().split(' '),shared[hashOrder(b.id)%shared.length]]);
+   let i=0;
+   for(let product of mix){
+    const ai=['加速芯片','云服务','模型调用','工程协作'].includes(product);
+    const budget=b.rev*([.026,.015,.008][i++]||.004)*(b.group==='model'?3:1)*(ai?(.72+w.adopt*.85)*(1-.34*w.local)*(b.strategy==='agent'?1.3:1):product==='自动化设备'?.6+w.physical:.95);
+    const bids=catalogOrder[product].split(' ').map(k=>map.get(k)).filter(c=>c&&c!==b).map(c=>({c,s:(.6+hashOrder(b.id+c.id+product)%991/750)*(.5+c.health/150+c.agent*(ai?.008:.002)+c.domain*.003)*(c.ally===b.id?1.45:1)*(.6+(c.rev/100)**.21)/Math.max(.1,c.priceIndex/100)**.65})).sort((a,b)=>b.s-a.s).slice(0,2);
+    for(const {c,s} of bids){
+     const amount=budget*s/sum(bids,x=>x.s);totals.get(c.id).sold+=amount;
+     rows.push({buyer:b.id,seller:c.id,amount,product})
+    }
+   }
+  }
+  for(let r of rows){r.amount*=Math.min(1,.36*map.get(r.seller).rev/totals.get(r.seller).sold);totals.get(r.buyer).bought+=r.amount}
+  for(const c of live){let t=totals.get(c.id);t.sold=Math.min(t.sold,.36*c.rev)}
+  return {rows,totals}
+ }
+ function rivals(w,c){
+  const list=w.companies.filter(x=>x.group===c.group&&(!x.dead||x.exit===w.year)),same=x=>market(c)===market(x);
+  const weights=arr=>sum(arr,x=>x.bid?.[2]||0),all=weights(list),n=weights(list.filter(same));
+  return list.filter(x=>x.id!==c.id).map(x=>{
+   let gain=null;
+   if(c.bid&&x.bid&&all){
+    const [a,b,s]=c.bid,[d,e,t]=x.bid;
+    gain=(d*e*s-a*b*t)*(.16/all+(same(x)&&n?.84/n:0))
+   }
+   return {id:x.id,same:same(x),gain}
+  }).sort((a,b)=>Math.abs(b.gain)-Math.abs(a.gain)||+b.same-+a.same)
+ }
+
+
+ function step(w,cut=null){
+  const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
+
+  const year=w.year+1,events=[],live=w.companies.filter(c=>!c.dead),p=w.p;
+  const t=technology(w,live,events),x={...t,...society(w,t,live,events)};
+  const {reg,adopt,ai,local,physical}=x,force=ai*adopt*(1-.62*x.cost),groups={},old=new Map(w.companies.map(c=>[c.id,c]));
+  const entrants=live.map(c=>{
+   const project=c.project5,age=project?year-project.start:-1;
+   if(project&&age===project.lag)c={...c,agent:clamp(c.agent+project.agent),seat:clamp(c.seat+project.seat)};
+   const g=c.group,[,knowledge,manual,consumer,liability,baseline,marginBase]=sectors[g];
+   const digital=['saas','security'].includes(g),model=g==='model',exposure=digital?1:g==='cloud'?.33:g==='internet'?.23:.05;
+   const a=choose(c,x),ally=c.until>=year&&!old.get(c.ally)?.dead&&old.has(c.ally)?c.ally:null;
+   const investment=(age===0?project.cost:0)+(({agent:2,price:1.8,local:1.5,moat:1.2,efficiency:1.5})[a]||0);
+   const blocked=w.ban>0&&(w.target==='white'?knowledge>.72:manual>.6);
+   const deploy=blocked?.12:1;
+   const agent=c.agent+(100-c.agent)*unit(.018+.064*ai+(a==='agent'?.19:0)+(ally?.06:0));
+   const fit=c.local+(100-c.local)*(.03*local+(a==='local'?.2:0));
+   const seat=c.seat*(1-.17*p.price/100*adopt-(a==='price'?.23:0));
+   const data=c.data+(100-c.data)*(.006+(a==='moat'?.14:0)),record=c.record+(100-c.record)*(a==='moat'?.11:0);
+   const digit=c.digit+(1-c.digit)*deploy*(.21*adopt+.08*agent/100+(a==='efficiency'?.18:0));
+   const automation=c.automation+(1-c.automation)*deploy*(knowledge*adopt*agent/100*.19+manual*physical*.23+(a==='efficiency'?.1:0));
+   const productivity=unit(.13*(digit-c.digit)+.52*(automation-c.automation)+exposure*.32*(w.build-x.build)/100+(model?.24*(1-x.cost/w.cost):0));
+   const costIndex=c.costIndex*(1-productivity);
+   const discount=unit(productivity*(.32+.32*p.rivalry/100)+exposure*(1-x.software/w.software)*.53+(model?.08*(1-x.cost/w.cost):0));
+   const priceIndex=c.priceIndex*(1-discount);
+   const moat=(data*.35+record*.45+c.domain*.20)/100;
+   const pressure=clamp((11-c.margin)*.035+Math.max(0,-c.rate)*.012+(55-c.health)*.009,0,1);
+   const route=routes(c,x,seat,record);
+   const {sold,bought}=book.totals.get(c.id);
+   const exposurePair=[sold/c.rev,bought/c.rev];
+   const change=i=>100*(exposurePair[i]-(c.exposurePair?.[i]??exposurePair[i]));
+   const procurement=clamp(-change(1),-2,2)-(cancel?.buyer===c.id?20*cancel.amount/c.rev:0);
+   const parts={
+    ...(project&&age>=project.lag?{'项目增长':project.uplift}:{}),
+    '客户订单变化':clamp(change(0),-3,3),
+    ...(cancel?.seller===c.id?{'订单取消':-100*cancel.amount/c.rev}:{}),
+    [c.lag?'历史营收校准':'行业需求']:demand(c,latest,year-start-1),
+    '市场饱和':-Math.max(0,Math.log2(c.rev/c.base))*2.2,
+    '经济周期':x.macro*.65,
+    '购买力变化':consumer*((x.buy/w.buy-1)*58+.085*(x.buy-100)),
+    '供应链订单':({chips:65*x.dw+19*x.db,cloud:53*x.dw,energy:15*x.dw+9*x.db,industrial:24*x.db,mobility:46*x.db,model:94*x.dw+4*adopt,saas:8*x.dw,security:25*x.dw})[g]||0,
+    '降价与销量':-discount*100*(.64-.31*consumer),
+    '数字化与自动化':productivity*33+1.4*digit*automation,
+    'Agent 商业化':(digital||g==='cloud'?12:2)*force*(agent/100)**2*(1-.33*reg)+exposure*adopt*p.price*.056*(1-seat/100),
+    '席位流失':-force*seat*.26,
+    '绕过应用与自建':-(route[1]+route[2])*(.37+.63*c.risk/100)*(1-.42*moat)*24*exposure,
+    '本地化适配':local*(fit/100-.65)*(model?24:exposure*17),
+    '责任与合规':reg*(moat-.65)*liability*13,
+    '社会与政策':-(blocked?4+4*exposure:0)-(x.strike?manual*9:0)-(x.boycott?consumer*automation*10:0)-(w.ban&&w.target==='blue'&&builders[c.id]?6:0),
+    '合作收益':ally?1.8:0,
+    '执行波动':noise(w,c.id)*(c.rev<20?6:3.5)+noise(w,'market'+g)*2.2
+   };
+   let rate=sum(Object.values(parts));if(rate< -80){parts['合同保底']=-80-rate;rate=-80}
+   const basic=c.rev*(1+rate/100);
+   // Generalized customer cost includes price, task failure, integration and compliance.
+   const utility=1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
+   const contest=unit((.06+.28*p.rivalry/100)*(.92-.5*moat+.46*force*c.risk/100));
+   const attraction=weight(basic,utility);
+   const candidate={...c,bid:[basic,contest,attraction],exposurePair,procurement,route,ally,decision:a,prev:c.rank,pressure,digit,automation,agent,local:fit,seat,data,record,priceIndex,costIndex,parts};
+   const q={candidate,gain:0,basic,contest,weight:attraction,investment,marginBase,discount,productivity};
+   (groups[g]??=[]).push(q);
+   return candidate
+  });
+  for(const list of Object.values(groups)){
+   const budget=sum(list,q=>q.basic);
+   distributeBudget(list);
+   for(let q of list){
+    const c=q.candidate,prev=old.get(c.id),gain=q.gain;
+    c.rev=migrate(q);c.rate=(c.rev/prev.rev-1)*100;c.parts['客户预算迁移']=gain/prev.rev*100;
+    c.share=100*c.rev/budget;
+    c.margin=clamp(c.procurement+.5*prev.margin+.5*q.marginBase+q.productivity*55-q.discount*64+.36*Math.min(8,c.rate)-q.investment-(x.strike?2:0)-(c.group==='model'?2:0),-55,46);
+    c.cash=Math.min(c.rev*.82,prev.cash+c.rev*(c.margin-Math.min(6,q.marginBase*.4))/100);
+    c.health=clamp(.68*prev.health+.32*foundation(c)+clamp(c.rate*.28,-12,3)+Math.min(0,c.margin*.32)+Math.min(0,c.cash/c.rev*35));
+    c.pressure=unit(.43*c.pressure+.57*unit(.022*(q.marginBase*.67-c.margin)+.011*Math.max(0,-c.rate)+Math.max(0,.23-c.cash/c.rev)+.007*(60-c.health)));
+   }
+  }
+  const transactions=deals(w,year,groups,events,reg,old);
+  const companies=rank([...entrants,...w.companies.filter(c=>c.dead).map(c=>({...c,prev:c.rank,rate:0,parts:{}}))]);
+  for(let c of entrants)if(c.lag&&!c.dead)c.lag=[c.rev,c.lag[0],c.lag[1]];
+  return {edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
+ }
+
+
+ function deals(w,year,groups,events,reg,old){
+  const tx=[],rivalry=w.p.rivalry/100;
+  function retire(c,reason,owner){
+   c.exit=year;c.reason=reason;c.owner=owner||'';c.dead=true;c.rev=0;c.health=0;c.share=0;c.cash=0;
+   c.parts[reason]=-100-c.rate;c.rate=-100;c.ally=null
+  }
+  for(let [g,rows] of Object.entries(groups)){
+   let list=rows.map(q=>q.candidate),used=new Set();
+   const total=sum(list,c=>c.rev);
+   for(let c of [...list].sort((a,b)=>b.pressure-a.pressure)){
+    if(used.has(c.id))continue;
+    let risk=c.pressure,insolvent=c.cash<-.08*c.rev||c.health<=8||c.rev<=.04*c.base;
+    if(!insolvent&&risk<.14)continue;
+    let peers=list.filter(b=>b!==c&&!used.has(b.id)&&b.health>35&&b.cash>0&&b.rev>=c.rev*.82&&(market(b)===market(c)||insolvent));
+    peers.sort((a,b)=>b.cash-a.cash);
+    let b=peers.find(b=>b.cash>c.rev*.24&&b.rev<180*c.rev&&(c.rev+b.rev)/total<.98-.39*reg);
+    if(b&&prob(w,'deal'+c.id,(insolvent?.68:.46*risk)*(.28+rivalry)*(1-reg*.53))){
+     const merger=b.rev/c.rev<2.2&&!insolvent,cost=c.rev*(merger?.085:.23),retained=c.rev*(merger?.94:.84);
+     const kind=merger?'合并':'收购';
+     b.rev+=retained;b.cash-=cost;b.parts['并表收入']=retained/old.get(b.id).rev*100;b.rate=(b.rev/old.get(b.id).rev-1)*100;
+     for(let k of ['agent','data','domain','record','local'])b[k]+=.5*Math.max(0,c[k]-b[k]);
+     events.push([kind,b.name+' 与 '+c.name+(merger?' 合并':' 达成收购交易')+'，后者经营压力 '+Math.round(risk*100)+'，由 '+b.name+' 承接 '+Math.round(retained*10)/10+' 亿美元营收。']);
+     tx.push({kind,buyer:b.id,seller:c.id,retained,cost});
+     retire(c,merger?'并入':'被收购',b.id);used.add(b.id);used.add(c.id);b.ally=null;
+    }else if(insolvent){
+     events.push(['破产',c.name+' 的现金、营收或生存力跌破退出线，未能获得救助。']);
+     tx.push({kind:'破产',seller:c.id});retire(c,'破产');used.add(c.id)
+    }
+   }
+   const avail=list.filter(c=>!c.dead&&!used.has(c.id)&&!c.ally);
+   if(avail.length>1&&prob(w,'collab'+g,(.04+rivalry*.23+Math.max(...avail.map(c=>c.pressure))*.41))){
+    const sortBy=c=>c.pressure+.4*noise(w,'pair'+c.id);
+    avail.sort((a,b)=>sortBy(b)-sortBy(a));
+    let a=avail.shift(),match=b=>Math.abs((a.agent-a.record)-(b.agent-b.record))-.6*Math.abs(Math.log(b.rev/a.rev));
+    let b=avail.sort((a,b)=>match(b)-match(a))[0];
+    a.ally=b.id;b.ally=a.id;a.until=b.until=year+3;
+    events.push(['合作',a.name+' 与 '+b.name+' 共建自动化方案，未来三年共享技术并联合获客。']);
+    tx.push({kind:'合作',buyer:a.id,seller:b.id});
+   }
+   const after=sum(list,c=>c.rev);
+   for(let c of list){
+    c.share=after?c.rev/after*100:0;
+    if(c.ally&&!list.some(b=>b.id===c.ally&&b.ally===c.id&&!b.dead))c.ally=null
+   }
+  }
+  return tx
+ }
+ function run(w,n){let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
+ return {contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+})();
+if(typeof module!=='undefined')module.exports=Engine;
+
