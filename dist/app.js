@@ -232,7 +232,7 @@ const total=w=>w.companies.reduce((a,c)=>a+c.rev,0);
 
 
 function fresh(){return {history:[E.initial()],ids:['OAI','ANT','ms','PATH','sf','cur','SPCX','TSLA','GOOGL','META','NVDA'],metric:'index',span:10}}
-let filter='all',query='',offset=0;let state=fresh(),page=['game','lab'].includes(location.hash.slice(1))?location.hash.slice(1):location.hash==='#backtest'?'history':location.hash==='#market'?'market':'home',sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
+let filter='all',query='',offset=0;let state=fresh(),page=['game','lab','ceo'].includes(location.hash.slice(1))?location.hash.slice(1):location.hash==='#backtest'?'history':location.hash==='#market'?'market':'home',sort='rev',dir=-1,other='席位危机',compareN=10,testId='',testStrategy='price',plotData,toastTimer;
 
 function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').className='show';toastTimer=setTimeout(()=>$('#toast').className='',3100)}
 function scenario(p){return Object.keys(E.presets).find(k=>Object.keys(p).every(x=>p[x]===E.settings(k)[x]))||'自定义情景'}
@@ -574,6 +574,136 @@ function life5(c,i){
  ${i===0?'<path d="M13 7l-2-8 8 4 5-6 5 6 8-4-2 8Z" fill="#ffdb68" stroke="#bf7223"/>':''}
  <text x="24" y="46" text-anchor="middle" fill="#102138" font-size="11" font-weight="900">${marks5[c.id]||esc((c.ticker||c.name).slice(0,3))}</text></g></svg>`
 }
+const techNames6=[['智能工作流','Agent workflows'],['按结果交付','Outcome delivery'],['审计链','Audit trail'],['私有部署','Private deployment'],['数据平台','Data platform'],['专有模型','Proprietary model']];
+const b6=(a,name,cls='btn',off=false)=>btn('office:'+a,name,'',cls,off?'disabled':'');
+const f6=x=>Number(x).toFixed(1);
+const money6=x=>Math.abs(x)<1?'$'+(x*100).toFixed(2)+'M':revenue5(x);
+const diff6=x=>'<span class="'+tone(x)+'">'+(x>0?'+':x<0?'−':'')+money6(Math.abs(x))+'</span>';
+let draft6,focus6;
+function trajectory6(c,start,end,goal,base){
+ if(start===end)return '';
+ const rows=state.history.filter(w=>w.year>=start&&w.year<=end).map(w=>byId(w,c.id).rev);
+ const max=Math.max(goal,...rows)*1.12,coord=(i,v)=>[12+256*i/(end-start),79-68*v/max];
+ const points=rows.map((v,i)=>coord(i,v));
+ return `<div class="path6"><small>${L('任期营收','Term revenue')}　<span>● ${L('已结算','Actual')}</span>　┄ ${L('目标','Target')}</small>
+ <svg viewBox="0 0 280 100" aria-hidden="true">
+ ${[14,46,79].map(y=>'<path stroke="#344653" d="M12 '+y+'H268"/>').join('')}
+ <polyline fill="none" stroke="#fbc871" stroke-dasharray="4 4" stroke-width="2" points="${coord(0,base)} ${coord(end-start,goal)}"/>
+ <polyline fill="none" stroke="#55eabe" stroke-width="3" points="${points.join(' ')}"/>
+ ${points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#55eabe"/>').join('')}
+ <g fill="#b2c2d4" font-size="11"><text x="0" y="97">${start}</text><text x="252" y="97">${end}</text></g></svg></div>`
+}
+function outcome6(w,c){
+ const t=w.turn6;
+ if(t?.id!==c.id||!Number.isFinite(t.baseline))return '';
+ return '<div class="review6">'+w.year+' · '+L('与维持原策略相比，营收 ','Against current strategy · revenue ')+diff6(c.rev-t.baseline)+' · '+L('利润率 ','Margin ')+signed(c.margin-t.margin)+' pp</div>'
+}
+
+
+function office6(){
+ const w=current(),c=get5(),id=c.id,office=w.office6,term=office?.id===id?office:null,live=!c.dead&&w.year<E.end;
+ const year=term?.from??w.year,horizon=term?.until??Math.min(w.year+5,E.end),target=(term?.base??c.rev)*1.5**((horizon-year)/5);
+ const finished=term&&(w.year>=horizon||c.dead);
+ const report=state.history.find(v=>v.year===horizon)||w,final=byId(report,id);
+ const achieved=finished&&!final.dead&&final.rev>=target&&final.margin>=0;
+ if(!draft6||focus6!==w||draft6.id!==id||draft6.origin!==c.strategy){draft6={id,origin:c.strategy,tech:-1,hire:false,respond:false,strategy:c.strategy};focus6=w}
+ const d=draft6,owned=c.tech6||[],previous=state.history.at(-2),prior=previous&&byId(previous,id);
+ const score=term?Math.min(100,Math.max(0,100*(final.rev-term.base)/(target-term.base))):0;
+ const label=L('CEO 办公室','CEO Office');
+ const change=prior?diff6(c.rev-prior.rev):L('起始年','Opening year');
+ const title6=term?year+' – '+horizon:L('新任期','New term')+' · '+year+' – '+horizon;
+ const metric=(k,v,n)=>'<div><small>'+k+'</small><strong>'+v+'</strong><small>'+n+'</small></div>';
+ let decisions='',outcome='';
+ if(live){
+  const {peer,order,issue,limit}=E.agenda(w,id);
+  const cost=(E.research6[d.tech]?.cost||0)+2*(+d.hire + +d.respond);
+  const deal=issue==='client'?[L('核心客户续约','Protect a key account'),esc(mn(byId(w,order.buyer)))+' · '+money6(order.amount)+' '+L('模拟订单。投入客户成功团队，提升本年竞标权重。','simulated order. Fund customer success to improve this year’s bids.')]:issue==='labor'?[L('劳资压力上升','Worker unrest'),L('转岗培训，领域 +5、生存力 +4，并提升竞标权重。','Retrain staff for +5 expertise, +4 resilience and stronger bids.')]:[L('数据主权审查','Data sovereignty review'),L('合规改造，记录与本地能力各 +5，并提升竞标权重。','Compliance work adds 5 to records and local AI, and improves bids.')];
+  const choose=(k,heading,desc,price,on,off)=>b6(k,'<span><b>'+heading+'</b><small>'+desc+'</small></span><em>'+price+'</em>','pick6'+(on?' chosen6':''),off);
+  const tree=E.research6.map((node,i)=>{
+   const done=owned.includes(i),lock=node.requires!=null&&!owned.includes(node.requires);
+   const detail=lock?L('先完成 ','Requires ')+L(...techNames6[node.requires]):(english?({risk:'Bypass risk',record:'Records',agent:'Agents',local:'Local AI',seat:'Seat share',data:'Data moat'})[node.stat]:E.traits[node.stat])+' '+(node.gain>0?'+':'')+node.gain;
+   return choose('tech'+i,(i%2?'Ⅱ  ':'Ⅰ  ')+L(...techNames6[i]),detail,done?'✓':lock?'—':node.cost+'%',d.tech===i||done,lock||done)
+  }).join('');
+  decisions=`<section class="panel pad"><div class="head"><h3>${w.year+1} · ${L('年度决策','Annual plan')}</h3><select id="strategy6" aria-label="${L('年度策略','Annual strategy')}">${opt(Object.fromEntries(Object.entries(strategies5).map(([k,v])=>[k,L(...v)])),d.strategy)}</select></div>
+  <p class="sub">${esc(E.strategies[d.strategy][1])}</p>
+  <div class="head section6"><h3>${L('技术路线','Research')}</h3><small>${L('每年一项，可跳过','One optional unlock per year')}</small></div>
+  <div class="tree6">${tree}</div>
+  <h3 class="section6">${L('董事会议题','Board agenda')}</h3>
+  ${choose('respond',...deal,'2%',d.respond)}
+  ${peer?choose('hire',L('招募团队 · ','Recruit from ')+esc(mn(peer)),L('我方领域 +6、Agent +3，对方领域 −3。','Expertise +6, agent +3. Rival expertise −3.'),'2%',d.hire):''}
+  <div class="head section6"><b>${L('专项预算','Project budget')}</b><b class="${cost>limit?'neg':''}">${cost}% / ${limit}%</b></div>
+  <div class="gauge5"><i style="width:${Math.min(100,cost/limit*100)}%"></i></div>
+  <small>${L('按结算年营收计入费用，另计年度策略成本。上限随现金储备变化。','Expensed on next revenue, on top of strategy costs. Cash reserves determine the cap.')}</small></section>`;
+  if(cost<=limit){
+   const trial=E.govern(w,id,d),base=E.step(w),a=byId(trial,id),b=byId(base,id);
+   const shifts=trial.companies.filter(x=>x.id!==id).map(x=>[x,x.rev-byId(base,x.id).rev]).filter(x=>Math.abs(x[1])>.00001).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+   const line=(name,x,y)=>'<div class="row6"><span>'+name+'</span><span>'+x+'</span><b>'+y+'</b></div>';
+   outcome=`<div class="head"><h3>${L('平行推演','Parallel run')} · ${trial.year}</h3><b>${diff6(a.rev-b.rev)}</b></div>
+    <p class="sub">${L('同一种子，比较维持原策略与本次方案。','Same seed. Current strategy versus your plan.')}</p>
+    ${line('',L('维持现状','Baseline'),L('本次方案','Your plan'))}
+    ${line(L('营收','Revenue'),money6(b.rev),money6(a.rev))}
+    ${line(L('利润率','Margin'),f6(b.margin)+'%',f6(a.margin)+'%')}
+    ${line(L('现金','Cash'),money6(b.cash),money6(a.cash))}
+    ${line(L('排名','Rank'),b.dead?'†':'#'+b.rank,a.dead?'†':'#'+a.rank)}
+    ${a.dead?'<b class="neg">'+L('预警 · 公司将退出','Warning · projected exit')+'</b>':''}
+    ${shifts.length?'<h3 class="section6">'+L('连锁影响 · 营收差额','Ripple effects · revenue delta')+'</h3>'+shifts.map(([x,v])=>'<div class="head">'+btn('map:focus-'+x.id,badge5(x)+' '+esc(mn(x)),'','btLink')+diff6(v)+'</div>').join(''):''}
+    ${b6('commit',finished?L('开始下一任期 · 推进一年','New term · advance'):L('批准方案 · 推进一年','Approve & advance'),'btn primary commit6')}
+    <small>${L('结算后写入共用存档，可回退。','Saves to the shared world. Undo available.')}</small>`;
+  }else outcome='<h3 class="neg">'+L('超出预算，请取消部分项目。','Over budget. Deselect a project.')+'</h3>';
+  outcome+=b6('clear',L('重置方案','Clear plan'),'btLink');
+ }
+ const note=office&&office.id!==id&&w.year<office.until&&!byId(w,office.id).dead?'<p class="sub">'+L('批准将结束当前任期 · ','Approval ends the current term at ')+esc(mn(byId(w,office.id)))+' '+b6('resume',L('回到任期','Resume'),'btLink')+'</p>':'';
+ const chips=`<div class="row">${button5('qa','Q/A')}${button5('what','What-if')}${b6('town',L('企业小镇','Town'))}${w.year>E.start?btn('back',L('回退一年','Undo year'),'undo'):''}</div>`;
+ $('#view').innerHTML=`<div class="office6 stack">
+ <section class="panel pad hero6"><div class="head"><div class="row">${title('cup',label)}${selector5()}${btn('add',L('创办公司','Found company'),'plus','btLink')}</div>${chips}</div>
+ <div class="mandate6"><div style="--p:${mc(c)}">${life5(c,0)}</div><div><small>${title6}</small><h2>${c.dead?L('企业已退出','Company exited'):finished?(achieved?L('任期成功','Mandate achieved'):L('任期未达标','Mandate missed')):L('增长与盈利','Profitable growth')}</h2>
+ <p>${L('期末营收目标 ','Revenue target ')}${money6(target)} · ${L('利润率 ≥ 0%','Margin ≥ 0%')} ${finished?' · '+money6(final.rev)+' / '+f6(final.margin)+'%':''}</p>
+ <div class="gauge5"><i style="width:${score}%"></i></div></div>${trajectory6(c,year,horizon,target,term?.base??c.rev)}</div>${outcome6(w,c)}
+ <div class="stats6">${metric(w.year+' '+L('营收','Revenue'),money6(c.rev),change)}${metric(L('营业利润率','Margin'),f6(c.margin)+'%',L('现金 ','Cash ')+money6(c.cash))}${metric(L('营收排名','Rank'),c.dead?'†':'#'+c.rank,L('生存力 ','Health ')+f6(c.health))}${metric(L('已解锁技术','Research'),owned.length+' / 6',L('社会压力 ','Unrest ')+f6(w.unrest))}</div>${note}</section>
+ <div class="desk6"><div class="stack">${decisions}${press6(w,c,prior)}</div><div class="stack">${live?'<section class="panel pad preview6">'+outcome+'</section>':''}${basket6(w)}</div></div></div>`;
+ $('#boss5').onchange=e=>{world5.id=e.target.value;office6()};
+ if(live)$('#strategy6').onchange=e=>{d.strategy=e.target.value;office6()};
+}
+
+function press6(w,c,prior){
+ const history=state.history.filter(x=>x.turn6?.id===c.id).slice().reverse();
+ const drivers=Object.entries(c.parts).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+ return `<section class="panel pad"><div class="head"><h3>${w.year} · ${L('经营快报','Company wire')}</h3>${b6('news',L('让 AI 写报道','Draft with AI'),'btLink')}</div>
+ <h3 class="section6">${esc(mn(c))} · ${prior?diff6(c.rev-prior.rev):L('等待首年结算','Awaiting first results')}</h3>
+ ${drivers.map(([k,v])=>'<div class="head"><span>'+esc(k)+'</span><b class="'+tone(v)+'">'+signed(v)+' pp</b></div>').join('')}
+ ${w.events.filter(e=>e[0]!=='董事会').slice().sort((a,b)=>Number(b[1].includes(c.name))-Number(a[1].includes(c.name))).slice(0,2).map(e=>'<p class="sub">'+esc(e[1])+'</p>').join('')}
+ ${history.map(x=>{const t=x.turn6,y=byId(x,c.id);return '<div class="section6"><b>'+x.year+' · '+L(...strategies5[t.strategy])+' · '+money6(y.rev)+'</b>'+outcome6(x,y)+'<p class="sub">'+[t.tech>=0?L(...techNames6[t.tech]):'',t.hire?L('招聘 · ','Hired · ')+esc(mn(byId(x,t.peer))):'',t.respond?L(...issues6[t.issue]):'',L('专项支出 ','Projects ')+t.cost+'%'].filter(Boolean).join(' / ')+'</p></div>'}).join('')}</section>`
+}
+const issues6={labor:['转岗培训','Retraining'],client:['客户续约','Renewal'],privacy:['合规改造','Compliance']};
+function basket6(w){
+ const rows=state.ids.map(id=>byId(w,id)).map(c=>[c,100*c.rev/c.base]).sort((a,b)=>b[1]-a[1]);
+ return '<section class="panel pad"><div class="head"><h3>'+L('我的营收组合','Revenue basket')+'</h3>'+btn('pick',L('编辑','Edit'),'','btLink')+'</div><h2>'+f6(rows.reduce((s,r)=>s+r[1],0)/rows.length)+'</h2><small>'+L('与总览同步，入场营收 = 100，等权平均。不是股价回报。','Overview watchlist. Equal weight, entry revenue = 100. No stock prices.')+'</small>'+rows.map(([x,n])=>'<div class="head section6">'+b6('view-'+x.id,badge5(x)+' '+esc(mn(x)),'btLink')+'<b class="'+tone(n-100)+'">'+f6(n)+'</b></div>').join('')+'</section>'
+}
+function act6(k){
+ const w=current();
+ if(k==='commit'){
+  if(focus6!==w||draft6.id!==get5().id)return office6();
+  const v=E.govern(w,get5().id,draft6);
+  state.history.push(v);save();render();window.scrollTo(0,0);
+  toast(v.year+L(' 年已结算',' results ready'));return
+ }
+ if(k==='news'){
+  world5.mode='qa';world5.question=L('请为这家公司写一则简短的模拟财经报道，给出标题、两项数字、年度决策和下一年风险。区分归因和假设。','Write a simulation news brief with a headline, two figures, board decisions and next-year risks. Separate assumptions from observed drivers.');
+  page='lab';render();window.scrollTo(0,0);return
+ }
+ if(k==='clear')draft6=null;
+ else if(k.startsWith('tech')){const n=+k.slice(4);draft6.tech=draft6.tech===n?-1:n}
+ else if(k==='respond'||k==='hire')draft6[k]=!draft6[k];
+ else{
+  if(k==='resume')world5.id=w.office6.id;
+  if(k.startsWith('view-'))world5.id=k.slice(5);
+  page=k==='town'?'game':'ceo';render();window.scrollTo(0,0);return
+ }
+ office6()
+}
+
+
+
 function play5(){
  let w=current(),c=get5(),run=state.career,active=run&&run.id===c.id,elapsed=active?w.year-run.year:0;
  const orders=E.contracts(w).rows.filter(r=>r.seller===c.id||r.buyer===c.id).sort((a,b)=>b.amount-a.amount);
@@ -585,7 +715,7 @@ function play5(){
  const pos=[[50,68],[21,49],[77,49],[12,80],[87,80],[49,36],[32,85],[68,85]];
  const text=deal?`${esc(mn(byId(w,deal.seller)))} → ${esc(mn(byId(w,deal.buyer)))} · ${deal.product} · ${revenue5(deal.amount)}`:rival?L('同业对手，争夺同一行业客户预算。','Rival competing for customer budgets.'):L('暂无直接订单。','No direct orders.');
  const tags=Object.entries(c.parts).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
- $('#view').innerHTML=`<section class="panel world5"><div class="row whead5">${title('market',L('企业小镇','Venture Town'))}${selector5()}${button5('full','⛶ '+L('沉浸','Immersive'))}${button5('qa','Q/A')}${button5('what','What-if')}</div>
+ $('#view').innerHTML=`<section class="panel world5"><div class="row whead5">${title('market',L('企业小镇','Venture Town'))}${selector5()}${b6('open','CEO','btn primary')}${button5('full','⛶ '+L('沉浸','Immersive'))}${button5('qa','Q/A')}${button5('what','What-if')}</div>
  <div class="town5"><div class="scene5"><canvas id="townSky"></canvas><div class="lawn5"></div><div class="hud5"><b>${w.year}</b>　${L('第','Rank #')}${c.rank}${L(' 名','')}　${revenue5(c.rev)}　${c.rate!=null?pct(c.rate):''}</div>
  ${[0,1,2,3,4].map((i)=>`<div class="house5" style="left:${4+i*20}%;--p:${palette[i+1]}"><b>${['LAB','BANK','HQ','CLOUD','SHOP'][i]}</b></div>`).join('')}
  ${cast.map((p,i)=>`<button class="actor5 ${!i?'capt5':p===o?'sel5':''}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--p:${mc(p)};--wait:${-i*.41}s" data-act="five:visit-${p.id}"><span>${esc(mn(p))}</span>${life5(p,i)}<small>${p.dead?'†':p.rate==null?'#'+p.rank:pct(p.rate)}</small></button>`).join('')}
@@ -613,7 +743,7 @@ function play5(){
 function snapshot5(c){
  const w=current(),base=state.history.at(-2),p=base&&byId(base,c.id),expected=p&&!p.dead?(p.lag?E.calibrated(E.latest,p.lag):E.sectors[p.group][5]):null;
  const orders=E.contracts(w).rows.filter(r=>[r.buyer,r.seller].includes(c.id)).sort((a,b)=>b.amount-a.amount).slice(0,5).map(r=>[mn(byId(w,r.seller)),mn(byId(w,r.buyer)),r.product,r.amount]);
- return {year:w.year,units:'USD 100M, annual growth %, factors in pp',company:mn(c),revenue:c.rev,priorRevenue:p?.rev,modelGrowthBenchmark:expected,actualSimGrowth:c.rate,growthAttribution:c.parts,rank:c.rank,margin:c.margin,cash:c.cash,exited:!!c.dead,traits:Object.fromEntries(Object.keys(E.traits).map(k=>[k,c[k]])),topSimOrdersSellerBuyer:orders,events:w.events.filter(([k,s])=>s.includes(c.name)).slice(0,3),AI:w.ai,adoption:w.adopt,local:w.local,regulation:w.p.reg,unemployment:[w.white,w.blue]}
+ return {boardDecisions:state.history.filter(x=>x.turn6?.id===c.id).slice(-5).map(x=>({year:x.year,...x.turn6,research:techNames6[x.turn6.tech]?.[1]})),year:w.year,units:'USD 100M, annual growth %, factors in pp',company:mn(c),revenue:c.rev,priorRevenue:p?.rev,modelGrowthBenchmark:expected,actualSimGrowth:c.rate,growthAttribution:c.parts,rank:c.rank,margin:c.margin,cash:c.cash,exited:!!c.dead,traits:Object.fromEntries(Object.keys(E.traits).map(k=>[k,c[k]])),topSimOrdersSellerBuyer:orders,events:w.events.filter(([k,s])=>s.includes(c.name)).slice(0,3),AI:w.ai,adoption:w.adopt,local:w.local,regulation:w.p.reg,unemployment:[w.white,w.blue]}
 }
 function lab5(){
  const c=get5(),w=current(),q=world5.mode==='qa',snap=snapshot5(c);
@@ -728,7 +858,7 @@ function setupEnglish(){
 
 function renderHeader(){
  const w=current(),left=E.end-w.year;
- $('#nav').innerHTML=['home','game','lab','market','world','compare','sample','log','history'].map((k,i)=>btn('nav:'+k,['模拟总览',L('游戏','Play'),'Q/A · What-if','竞争图谱','社会产业','情景对比','概率实验','年度纪事','历史回测'][i],['overview','play','ai','market','world','compare','chart','log','reset'][i],page===k?'on':'')).join('');
+ $('#nav').innerHTML=['home','ceo','game','lab','market','world','compare','sample','log','history'].map((k,i)=>btn('nav:'+k,['模拟总览','CEO',L('游戏','Play'),'Q/A · What-if','竞争图谱','社会产业','情景对比','概率实验','年度纪事','历史回测'][i],['overview','cup','play','ai','market','world','compare','chart','log','reset'][i],page===k?'on':'')).join('');
  $('#tools').innerHTML=button5('language',english?'中文':'EN','lang5')+btn('oracle','<span class="txt">问 AI</span>','ai','oracle','aria-label="询问大模型"')+btn('help','<span class="txt">模型说明</span>','book','','aria-label="模型说明"')+btn('save','<span class="txt">存档</span>','save','btn','aria-label="存档"');
  $('#time').innerHTML=`<div class="row"><div class="year">${w.year}<small>年</small></div>${btn('scenario',scenario(w.p)+ico('down',15),'world','btn scenario')}</div>
  <div class="row">${btn('go:1',left?'推进 1 年':'推演结束','play','btn primary',left?'':'disabled')}${btn('go:5','推进 '+(Math.min(left,5)||5)+' 年','fast','btn',left?'':'disabled')}${w.year>E.start?btn('back','','undo','btn icon','title="回退 1 年" aria-label="回退 1 年"'):''}${btn('reset','','reset','btn icon','title="重新开始" aria-label="重新开始"')}</div>`;
@@ -744,10 +874,11 @@ function controls(){
  <div class="settingEnd head">${btn('seed','随机种子 · '+current().seed,'ai','')}${btn('help','参数说明','info','')}</div></section>`
 }
 function render(){
- pauseMap();stopSample();renderHeader();$('#hero').hidden=['history','market','game','lab'].includes(page);
+ pauseMap();stopSample();renderHeader();$('#hero').hidden=['history','market','game','lab','ceo'].includes(page);
  if(page!=='game')document.body.classList.remove('immersive');
- const route=['game','lab'].includes(page)?'#'+page:page==='market'?'#market':page==='history'?'#backtest':'';
- if((route||['#market','#backtest','#game','#lab'].includes(location.hash))&&location.hash!==route)history.replaceState(null,'',location.pathname+location.search+route);
+ const route=['game','lab','ceo'].includes(page)?'#'+page:page==='market'?'#market':page==='history'?'#backtest':'';
+ if((route||['#market','#backtest','#game','#lab','#ceo'].includes(location.hash))&&location.hash!==route)history.replaceState(null,'',location.pathname+location.search+route);
+ if(page==='ceo'){$('#statusline').innerHTML='';return office6()}
  if(page==='game'||page==='lab'){$('#statusline').innerHTML='';return page==='game'?play5():lab5()}
  if(page==='market'){$('#statusline').innerHTML='';mountMap();return}
  if(page==='history'){$('#statusline').innerHTML='';$('#view').innerHTML=historyView();return}
@@ -875,7 +1006,7 @@ function detail(id){
  const v=c||E.company(['new','','',1,60,60,65,75,50,50,55,70]);
  let result=c?.rate==null&&w.year<E.end?byId(E.step(w),id):c;
  let entries=result?Object.entries(result.parts).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])):[];
- let status=newbie?'':`${button5('ask-'+v.id,'Q/A · What-if')} ${btn('map:focus-'+v.id,'查看交易网络与经营事件','market','btn')}<div class="summary">${metricBox('营收（亿美元）',fmt(v.rev))}${metricBox('营收排名',v.dead?'已退出':'#'+v.rank)}${metricBox('生存力',Math.round(v.health)+' / 100')}</div>
+ let status=newbie?'':`${b6('view-'+v.id,'CEO')} ${button5('ask-'+v.id,'Q/A · What-if')} ${btn('map:focus-'+v.id,'查看交易网络与经营事件','market','btn')}<div class="summary">${metricBox('营收（亿美元）',fmt(v.rev))}${metricBox('营收排名',v.dead?'已退出':'#'+v.rank)}${metricBox('生存力',Math.round(v.health)+' / 100')}</div>
  <p class="sub">${v.first} 年入场营收 ${fmt(v.base)} 亿美元 · ${source(v)} · ${esc(v.sector)}</p>`+(v.dead?'':companyStats(v,w));
  let report=entries.length?`<div class="block"><div class="head"><h3>${v.rate==null?'下一年推演':w.year+' 年结算'} · 增长归因</h3><b class="${tone(result.rate)}">${pct(result.rate)}</b></div><p class="sub">各项对年增长率的贡献，单位为百分点</p>${entries.filter(([,n])=>Math.abs(n)>=.005).map(([k,n])=>`<div class="fact"><span>${k}</span><span class="${tone(n)}">${n>0?'+':''}${n.toFixed(2)}</span></div>`).join('')}</div>`:'';
  if(v.dead)return modal(logo(v)+esc(v.name),status+`<p class="block">${v.exit} 年${esc(v.reason)}${v.owner?' · 存续方 '+esc(byId(w,v.owner)?.name):''}，后续不再参与竞争。</p>`+report);
@@ -894,7 +1025,7 @@ function apply(id){
   if(w.companies.length>=500){form.elements.name.setCustomValidity('当前已达到 500 家上限');form.reportValidity();return}
   if(!data.name.trim()||!data.sector.trim()||w.companies.some(x=>x.name.toLowerCase()===data.name.trim().toLowerCase())){form.elements.name.setCustomValidity('请填写有效的名称与领域，公司名称不可重复');form.reportValidity();form.oninput=()=>form.elements.name.setCustomValidity('');return}
   v=E.enrich(E.company(['u'+w.companies.length,data.name.trim(),groupLabels[data.sector],+data.rev,...Object.keys(E.traits).map(k=>+data[k])]),data.sector);v.first=w.year;
-  w.companies.push(v);filter="all";query=v.name;offset=0;
+  w.companies.push(v);if(page==='ceo')world5.id=v.id;filter="all";query=v.name;offset=0;
  }else{
   v=c;
   if(data.rev&&+data.rev!==v.rev){v.cash*=+data.rev/v.rev;v.rev=v.base=+data.rev;v.edited=true;delete v.lag;delete v.refGrowth}
@@ -907,7 +1038,8 @@ function apply(id){
 
 
 function help(){
- modal('模型说明 · V5',`<div class="copy">
+ modal('模型说明 · V6',`<div class="copy">
+ <h3>CEO</h3><p>${L('任期目标为五年营收增长 50% 且期末盈利或持平。剩余不足五年按等效年增长率折算。每年可解锁一项技术，先完成同一行左侧项目。专项预算上限为营收的 2% 至 6%，与常规策略成本分开。能力值限制在 0 至 100。招聘、客户与合规议题均为模拟假设。同种子对照只改变本年决策。通过其他页面推进也会消耗任期。','Grow revenue by 50% in five years and break even by the deadline. Shorter terms use equivalent compound growth. Unlock one technology per year, left before right. Projects have a 2–6% budget separate from strategy costs. Traits cap at 100. Hiring and contracts are simulated. The control holds the seed constant. Time advances across all views.')}</p>
  <h3>数据与范围</h3><p>这是 2026 至 2046 年的假设实验。145 家公司分属 15 个主要行业。参照 <a href="https://www.nasdaq.com/docs/global-indexes/NDX" target="_blank" rel="noopener">2026 年 11 月 2 日 Nasdaq-100 名单</a>，Alphabet 两种股票合并为一家公司。扩展样本包含前沿模型、金融和工业企业，独立模拟部分品牌。每家公司归入一个主业，未拆分集团分部和交叉持股。</p>
  <p>开局采用 133 家公司 FY2025 的营收，12 家沿用假设。模型用历史增长校准需求，结合实际营业利润率、现金及美国就业统计初始化。改写入场营收后，该公司改用行业增长假设。技术评分、交易、政策与社会反应仍为情景设定。</p>
  ${btn('methods','回测方法与数据来源','book')}
@@ -940,10 +1072,16 @@ async function slots(){
  <label class="field">从 JSON 恢复，确认后覆盖当前进度<input style="padding:9px" id="import" type="file" accept=".json,application/json"></label><p class="sub" id="importMsg"></p>`)
 }
 const knownIds=new Set(E.initial().companies.map(c=>c.id));
+function valid6(w){
+ const o=w.office6,t=w.turn6;
+ return (!o||byId(w,o.id)&&Number.isInteger(o.from)&&o.from>=E.start&&o.from<w.year&&o.until===Math.min(E.end,o.from+5)&&Number.isFinite(o.base)&&o.base>0)&&
+ (!t||o&&t.id===o.id&&Number.isFinite(t.baseline)&&Number.isFinite(t.margin)&&Number.isInteger(t.tech)&&t.tech>=-1&&t.tech<6&&typeof t.hire==='boolean'&&(!t.hire||byId(w,t.peer))&&typeof t.respond==='boolean'&&['client','privacy','labor'].includes(t.issue)&&Object.hasOwn(E.strategies,t.strategy)&&Number.isInteger(t.cost)&&t.cost>=0&&t.cost<=6)&&
+ w.companies.every(c=>!c.tech6||Array.isArray(c.tech6)&&new Set(c.tech6).size===c.tech6.length&&c.tech6.every(i=>Number.isInteger(i)&&i>=0&&i<6))
+}
 function valid(s){
  let number=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
  const keys=(p,o)=>p&&Object.keys(o).length===Object.keys(p).length&&Object.keys(o).every(k=>Object.hasOwn(p,k));
- return s&&(!s.career||Number.isInteger(s.career.year)&&number(s.career.goal,0,1e22))&&Object.hasOwn(metrics,s.metric)&&typeof s.metric==='string'&&[5,10,20].includes(s.span)&&Array.isArray(s.history)&&s.history.length>0&&s.history.length<=21&&s.history.every((w,i)=>w.year===E.start+i&&[w.ai,w.local,w.cost,w.adopt].every(v=>number(v,0,1))&&[w.robot,w.physical,w.wage,w.white,w.blue,w.buy,w.unrest,w.build,w.software,w.ban].every(Number.isFinite)&&Number.isInteger(w.ban)&&w.ban>=0&&w.ban<=2&&(!w.transactions||Array.isArray(w.transactions)&&w.transactions.every(t=>['收购','合并','合作','破产'].includes(t.kind)&&byId(w,t.seller)&&(t.kind==='破产'?!t.buyer:byId(w,t.buyer)&&(t.kind==='合作'||number(t.retained,0,1e20)&&number(t.cost,0,1e20)))))&&Array.isArray(w.events)&&w.events.every(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'))&&(!w.shock||!!cleanShock(w.shock))&&Number.isInteger(w.seed)&&number(w.seed,0,999999)&&keys(w.p,E.params)&&Object.entries(w.p).every(([k,v])=>number(v,0,k==='cost'?80:100))&&(!w.applied||(keys(w.applied,E.params)&&Object.values(w.applied).every(v=>number(v,0,100))&&Number.isInteger(w.appliedSeed)))&&Array.isArray(w.companies)&&w.companies.length>=145&&w.companies.length<=500&&new Set(w.companies.map(c=>c.id)).size===w.companies.length&&w.companies.every(c=>(!c.vintage||c.vintage===2025&&typeof c.ticker==='string'&&Object.hasOwn(directory,c.ticker))&&(!c.lag||Array.isArray(c.lag)&&c.lag.length===3&&c.lag.every(v=>number(v,1e-20,1e20))&&number(c.refGrowth,0,100))&&(!c.bid||Array.isArray(c.bid)&&c.bid.length===3&&c.bid.every(x=>number(x,0,1e40)))&&(!c.exposurePair||Array.isArray(c.exposurePair)&&c.exposurePair.length===2&&c.exposurePair.every(x=>number(x,0,1)))&&(!c.owner||byId(w,c.owner))&&(!c.ally||byId(w,c.ally))&&!c.project5&&typeof c.id==='string'&&(knownIds.has(c.id)||/^u[0-9]+$/.test(c.id))&&typeof c.group==='string'&&typeof c.decision==='string'&&typeof c.strategy==='string'&&(!c.reason||['被收购','并入','破产'].includes(c.reason))&&Object.hasOwn(groupLabels,c.group)&&Object.hasOwn(E.strategies,c.decision)&&[c.pressure,c.digit,c.automation].every(x=>number(x,0,1))&&[c.margin,c.cash,c.priceIndex,c.costIndex].every(Number.isFinite)&&(!c.route||Array.isArray(c.route)&&c.route.every(x=>number(x,0,1)))&&typeof c.name==='string'&&typeof c.sector==='string'&&c.name.length<=28&&Number.isInteger(c.first)&&Number.isInteger(c.rank)&&(!c.prev||Number.isInteger(c.prev))&&(!c.exit||Number.isInteger(c.exit))&&number(c.rev,0,1e20)&&number(c.base,.001,1e6)&&number(c.health,0,100)&&(c.rate===null||number(c.rate,-100,1e7))&&Object.hasOwn(E.strategies,c.strategy)&&Object.keys(E.traits).every(k=>number(c[k],0,100))&&c.parts&&Object.entries(c.parts).every(([k,v])=>/^[\u4e00-\u9fa5A-Za-z ]+$/.test(k)&&Number.isFinite(v))))&&Array.isArray(s.ids)&&s.ids.length>=1&&s.ids.length<=12&&s.ids.every(id=>byId(s.history.at(-1),id));
+ return s&&(!s.career||Number.isInteger(s.career.year)&&number(s.career.goal,0,1e22))&&Object.hasOwn(metrics,s.metric)&&typeof s.metric==='string'&&[5,10,20].includes(s.span)&&Array.isArray(s.history)&&s.history.length>0&&s.history.length<=21&&s.history.every((w,i)=>w.year===E.start+i&&[w.ai,w.local,w.cost,w.adopt].every(v=>number(v,0,1))&&[w.robot,w.physical,w.wage,w.white,w.blue,w.buy,w.unrest,w.build,w.software,w.ban].every(Number.isFinite)&&Number.isInteger(w.ban)&&w.ban>=0&&w.ban<=2&&(!w.transactions||Array.isArray(w.transactions)&&w.transactions.every(t=>['收购','合并','合作','破产'].includes(t.kind)&&byId(w,t.seller)&&(t.kind==='破产'?!t.buyer:byId(w,t.buyer)&&(t.kind==='合作'||number(t.retained,0,1e20)&&number(t.cost,0,1e20)))))&&Array.isArray(w.events)&&w.events.every(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'))&&(!w.shock||!!cleanShock(w.shock))&&Number.isInteger(w.seed)&&number(w.seed,0,999999)&&keys(w.p,E.params)&&Object.entries(w.p).every(([k,v])=>number(v,0,k==='cost'?80:100))&&(!w.applied||(keys(w.applied,E.params)&&Object.values(w.applied).every(v=>number(v,0,100))&&Number.isInteger(w.appliedSeed)))&&Array.isArray(w.companies)&&valid6(w)&&w.companies.length>=145&&w.companies.length<=500&&new Set(w.companies.map(c=>c.id)).size===w.companies.length&&w.companies.every(c=>(!c.vintage||c.vintage===2025&&typeof c.ticker==='string'&&Object.hasOwn(directory,c.ticker))&&(!c.lag||Array.isArray(c.lag)&&c.lag.length===3&&c.lag.every(v=>number(v,1e-20,1e20))&&number(c.refGrowth,0,100))&&(!c.bid||Array.isArray(c.bid)&&c.bid.length===3&&c.bid.every(x=>number(x,0,1e40)))&&(!c.exposurePair||Array.isArray(c.exposurePair)&&c.exposurePair.length===2&&c.exposurePair.every(x=>number(x,0,1)))&&(!c.owner||byId(w,c.owner))&&(!c.ally||byId(w,c.ally))&&!c.project5&&typeof c.id==='string'&&(knownIds.has(c.id)||/^u[0-9]+$/.test(c.id))&&typeof c.group==='string'&&typeof c.decision==='string'&&typeof c.strategy==='string'&&(!c.reason||['被收购','并入','破产'].includes(c.reason))&&Object.hasOwn(groupLabels,c.group)&&Object.hasOwn(E.strategies,c.decision)&&[c.pressure,c.digit,c.automation].every(x=>number(x,0,1))&&[c.margin,c.cash,c.priceIndex,c.costIndex].every(Number.isFinite)&&(!c.route||Array.isArray(c.route)&&c.route.every(x=>number(x,0,1)))&&typeof c.name==='string'&&typeof c.sector==='string'&&c.name.length<=28&&Number.isInteger(c.first)&&Number.isInteger(c.rank)&&(!c.prev||Number.isInteger(c.prev))&&(!c.exit||Number.isInteger(c.exit))&&number(c.rev,0,1e20)&&number(c.base,.001,1e6)&&number(c.health,0,100)&&(c.rate===null||number(c.rate,-100,1e7))&&Object.hasOwn(E.strategies,c.strategy)&&Object.keys(E.traits).every(k=>number(c[k],0,100))&&c.parts&&Object.entries(c.parts).every(([k,v])=>/^[\u4e00-\u9fa5A-Za-z ]+$/.test(k)&&Number.isFinite(v))))&&Array.isArray(s.ids)&&s.ids.length>=1&&s.ids.length<=12&&s.ids.every(id=>byId(s.history.at(-1),id));
 }
 let pending;
 function advance(n){
@@ -955,6 +1093,7 @@ function advance(n){
 async function action(str){
  const [a,k]=str.split(':'),w=current();
  switch(a){
+ case 'office':dialog.close();return act6(k);
  case 'five':return five(k);
  case 'btreset':Object.assign(bt,{sample:'',group:'',ticker:'',year:'',order:'year'});return render();
  case 'horizon':bt.h=+k;bt.year='';if(bt.ticker&&!E.backtest(bt.h).some(r=>r.ticker===bt.ticker))bt.ticker='';return render();
@@ -970,7 +1109,7 @@ async function action(str){
  case 'go':return advance(+k);
  case 'back':toast('已回退至 '+(w.year-1)+' 年');if(state.history.length>1){state.history.pop();if(state.career?.year>=current().year)delete state.career;state.ids=state.ids.filter(id=>byId(current(),id));if(!state.ids.length)state.ids=['ms']}break;
  case 'reset':return modal('重新开始？','<div class="copy"><p>将回到 2026 年的初始公司和默认参数。当前进度与新增公司会被清除，已保存的检查点会保留。</p></div>','restart','重新开始');
- case 'restart':filter='all';query='';offset=0;state=fresh();testId='';other='席位危机';page='home';sort='rev';dir=-1;break;
+ case 'restart':filter='all';query='';offset=0;state=fresh();world5.id='PATH';testId='';other='席位危机';page='home';sort='rev';dir=-1;break;
  case 'scenario':return modal('选择世界情景',`<p class="sub" style="margin-bottom:15px">从 ${w.year} 年开始应用，已结算的结果保持不变。</p>`+Object.entries(presetNotes).map(([name,t])=>btn('preset:'+name,`<span><b>${name}</b><span class="sub">${t}</span></span>${scenario(w.p)===name?ico('tick'):''}`,'','choice '+(scenario(w.p)===name?'on':''))).join(''));
  case 'preset':w.p=E.settings(k);if(page==='compare'&&k===other)other=k==='均衡演进'?'席位危机':'均衡演进';break;
  case 'defaults':w.p=E.settings('均衡演进');break;
@@ -989,7 +1128,7 @@ async function action(str){
  case 'applyShock':return inspectShock(true);
  case 'removeShock':delete w.shock;break;
  case 'prevpage':case 'nextpage':offset=Math.max(0,offset+(a==='prevpage'?-15:15));table(w.year===E.start?E.step(w):null);$('#table').scrollIntoView();return;
- case 'restore':if(valid(pending)){state=pending;page='home';offset=0;filter='all';query='';toast('已恢复存档')}pending=null;break;
+ case 'restore':if(valid(pending)){state=pending;world5.id=current().office6?.id||'PATH';page='home';offset=0;filter='all';query='';toast('已恢复存档')}pending=null;break;
  case 'csv':return csv();
  case 'export':return download('VentureAtlas-'+w.year+'.json',JSON.stringify(state),'application/json');
  case 'span':state.span=+k;save();return refresh();
@@ -1036,5 +1175,5 @@ document.addEventListener('change',async e=>{
   try{if(t.files[0].size>16000000)throw Error();let s=JSON.parse(await t.files[0].text());if(!valid(s))throw Error();pending=s;confirmLoad()}catch{if($('#importMsg'))$('#importMsg').textContent='存档格式不兼容或内容不完整，请重新选择。'}
  }
 });
-setupEnglish();readSlot('auto').then(saved=>{try{if(saved&&valid(saved))state=saved}catch{}mk.index=current().year-2026;render();resumeLogin()});
+setupEnglish();readSlot('auto').then(saved=>{try{if(saved&&valid(saved))state=saved}catch{}if(current().office6)world5.id=current().office6.id;mk.index=current().year-2026;render();resumeLogin()});
 })();

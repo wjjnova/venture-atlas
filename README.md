@@ -31,3 +31,11 @@ for test in engine.test.js *.test.cjs; do node "$test" || exit 1; done
 ## 中文
 
 运行上方命令后打开企业小镇，选择公司并制定年度策略。实验室支持基于模拟快照提问，也能手动设置假设。点击对照推演不会覆盖存档。财务回测只检验营收模型，模拟订单、并购及经营结果不代表真实交易或投资建议。
+
+## V6 · CEO Office
+
+Open [CEO Office](http://127.0.0.1:4173/#ceo). Pick an incumbent or found a company. The mandate requires 50% revenue growth over five years with a nonnegative final margin. A shortened final term uses the equivalent compound rate. Time passes in every view. Switching employers ends the current term upon approval.
+
+Each year unlock at most one research node, hire from an industry rival and decide whether to fund the board agenda. Each path unlocks left to right. The project budget in percentage points is the smaller of 6 and the integer part of 2 + 12 × nonnegative cash / revenue. These expenses reduce operating margin separately from strategy investment. Traits stay between 0 and 100. Agenda choices increase bidding utility in the existing sector allocation model. They do not guarantee orders. All assumed effects and costs are game rules.
+
+The preview holds the seed and starting world fixed. It compares next year with no new decisions against the proposal. Approval stores the baseline, executed plan and results in the same timeline as Town and Q/A. The revenue basket uses the overview selection and averages company revenue relative to entry, including zero for exits. It is not a portfolio of equity returns.

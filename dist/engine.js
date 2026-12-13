@@ -367,7 +367,45 @@ const Engine = (() => {
  }
 
 
- function step(w,cut=null){
+  // Costs are points of the settlement year's revenue, just like strategy investment.
+ const research6=[
+  {cost:2,stat:'agent',gain:8},{cost:3,stat:'seat',gain:-16,requires:0},
+  {cost:2,stat:'record',gain:9},{cost:3,stat:'local',gain:16,requires:2},
+  {cost:2,stat:'data',gain:10},{cost:3,stat:'risk',gain:-18,requires:4}
+ ];
+ function agenda(w,id){
+  const firm=w.companies.find(c=>c.id===id&&!c.dead);
+  if(!firm||w.year>=end)throw Error('Inactive');
+  const peer=rivals(w,firm).map(r=>w.companies.find(c=>c.id===r.id)).find(c=>!c.dead&&c.domain>3);
+  const order=contracts(w).rows.filter(o=>o.seller===id).sort((a,b)=>b.amount-a.amount)[0];
+  const issue=w.ban||w.unrest>=15?'labor':order&&w.year%2===0?'client':'privacy';
+  const limit=Math.min(6,Math.floor(2+Math.max(0,firm.cash/firm.rev)*12));
+  return {peer,order,issue,limit}
+ }
+ function govern(w,id,plan){
+  const {peer,issue,limit,order}=agenda(w,id);
+  const {tech,hire,respond,strategy}=plan,copy=structuredClone(w),get=k=>copy.companies.find(c=>c.id===k),c=get(id);
+  const owned=c.tech6||[],node=research6[tech];
+  if(!Number.isInteger(tech)||tech< -1||tech>=research6.length||owned.includes(tech)||node?.requires!=null&&!owned.includes(node.requires)||typeof hire!=='boolean'||hire&&!peer||typeof respond!=='boolean'||!Object.hasOwn(strategies,strategy))throw Error('Invalid decision');
+  const cost=(node?.cost||0)+(hire?2:0)+(respond?2:0);
+  if(cost>limit)throw Error('Budget');
+  c.strategy=strategy;
+  if(node){c.tech6=[...owned,tech];c[node.stat]=clamp(c[node.stat]+node.gain)}
+  if(hire){const rival=get(peer.id);rival.domain-=3;c.domain=clamp(c.domain+6);c.agent=clamp(c.agent+3)}
+  if(respond&&issue==='labor'){c.domain=clamp(c.domain+5);c.health=clamp(c.health+4)}
+  if(respond&&issue==='privacy'){c.record=clamp(c.record+5);c.local=clamp(c.local+5)}
+  const bonus=!respond?0:issue==='client'?Math.min(.32,order.amount/c.rev*2.5):issue==='labor'?.18:.10;
+  const v=step(copy,null,{id,cost,bonus});
+  const prev=w.office6,renew=!prev||prev.id!==id||w.year>=prev.until;
+  v.office6=renew?{id,from:w.year,until:Math.min(end,w.year+5),base:c.rev}:prev;
+  const control=step(w).companies.find(x=>x.id===id);
+  v.turn6={baseline:control.rev,margin:control.margin,id,tech,hire,issue,respond,cost,strategy,peer:peer?.id,client:order?.buyer};
+  v.events.unshift(['董事会',c.name+' · '+strategies[strategy][0]+' · 专项支出占营收 '+cost+'%'+(hire?' · 从 '+peer.name+' 招聘团队':'')]);
+  return v
+ }
+
+
+ function step(w,cut=null,board=null){
   const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
 
   const year=w.year+1,events=[],live=w.companies.filter(c=>!c.dead),p=w.p;
@@ -379,7 +417,7 @@ const Engine = (() => {
    const g=c.group,[,knowledge,manual,consumer,liability,baseline,marginBase]=sectors[g];
    const digital=['saas','security'].includes(g),model=g==='model',exposure=digital?1:g==='cloud'?.33:g==='internet'?.23:.05;
    const a=choose(c,x),ally=c.until>=year&&!old.get(c.ally)?.dead&&old.has(c.ally)?c.ally:null;
-   const investment=(age===0?project.cost:0)+(({agent:2,price:1.8,local:1.5,moat:1.2,efficiency:1.5})[a]||0);
+   const investment=(board?.id===c.id?board.cost:0)+(age===0?project.cost:0)+(({agent:2,price:1.8,local:1.5,moat:1.2,efficiency:1.5})[a]||0);
    const blocked=w.ban>0&&(w.target==='white'?knowledge>.72:manual>.6);
    const deploy=blocked?.12:1;
    const agent=c.agent+(100-c.agent)*unit(.018+.064*ai+(a==='agent'?.19:0)+(ally?.06:0));
@@ -422,7 +460,7 @@ const Engine = (() => {
    let rate=sum(Object.values(parts));if(rate< -80){parts['合同保底']=-80-rate;rate=-80}
    const basic=c.rev*(1+rate/100);
    // Generalized customer cost includes price, task failure, integration and compliance.
-   const utility=1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
+   const utility=(board?.id===c.id?board.bonus:0)+1.9*agent/100*knowledge*adopt+1.2*moat+.75*digit+.9*automation*manual+.7*fit/100*local*knowledge+1.2*liability*reg*record/100-1.4*Math.log(Math.max(.1,priceIndex/100))-.6*pressure+(ally?.1:0);
    const contest=unit((.06+.28*p.rivalry/100)*(.92-.5*moat+.46*force*c.risk/100));
    const attraction=weight(basic,utility);
    const candidate={...c,bid:[basic,contest,attraction],exposurePair,procurement,route,ally,decision:a,prev:c.rank,pressure,digit,automation,agent,local:fit,seat,data,record,priceIndex,costIndex,parts};
@@ -446,7 +484,7 @@ const Engine = (() => {
   const transactions=deals(w,year,groups,events,reg,old);
   const companies=rank([...entrants,...w.companies.filter(c=>c.dead).map(c=>({...c,prev:c.rank,rate:0,parts:{}}))]);
   for(let c of entrants)if(c.lag&&!c.dead)c.lag=[c.rev,c.lag[0],c.lag[1]];
-  return {edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
+  return {...(w.office6?{office6:w.office6}:{}),edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
  }
 
 
@@ -498,7 +536,7 @@ const Engine = (() => {
   return tx
  }
  function run(w,n){let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
- return {contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+ return {agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 

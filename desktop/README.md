@@ -1,4 +1,4 @@
-# Venture Atlas 5 · 本地版
+# Venture Atlas 6 · 本地版
 
 需要 Windows、macOS 或 Linux 电脑和 Node.js 22 或更新版本。无需安装其他依赖。下载地址为 https://nodejs.org/ 。
 

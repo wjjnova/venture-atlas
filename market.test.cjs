@@ -19,3 +19,10 @@ const w=E.initial(),copy=JSON.stringify(w),book=E.contracts(w),r=book.rows.filte
 assert.equal(copy,JSON.stringify(w));assert(byId(a,r.seller).rev>byId(b,r.seller).rev);assert(byId(a,r.buyer).margin>byId(b,r.buyer).margin);
 console.log('PASS',count,'orders and saves',r,byId(a,r.seller).rev,byId(b,r.seller).rev)
 
+
+const opening=E.initial();
+const managed=E.govern(opening,'PATH',{strategy:'auto',respond:true,hire:true,tech:0});
+const file={metric:'index',span:10,history:[opening,managed,E.step(managed)],ids:['PATH']};
+assert(validate(JSON.parse(JSON.stringify(file))));
+managed.companies.find(c=>c.id==='PATH').tech6.push(9);
+assert(!validate(file));

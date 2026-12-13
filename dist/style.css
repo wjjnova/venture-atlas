@@ -314,3 +314,40 @@ dialog summary{cursor:pointer;margin-top:14px}#modelNote{color:var(--green);marg
 .labGrid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:18px}.labGrid>div{min-width:0}.lab5 textarea{display:block;width:100%;font:inherit;color:white;background:#091420;padding:12px;border:1px solid #364861;border-radius:10px;margin:9px 0 14px;resize:vertical}.lab5 summary{cursor:pointer}.lab5 .slider{display:block;margin:12px 0}.lab5 #notice5{color:var(--green)}.lab5 .effect{border-bottom:1px solid var(--line);padding:5px 0}
 @media(max-width:940px){.town5,.labGrid{grid-template-columns:1fr}.tools .txt{display:none}.whead5{gap:8px}.whead5 .btn{padding:0 9px}.world5>.whead5{padding:12px}.scene5{min-height:545px}.whead5 select{max-width:47%}.actor5 span{max-width:85px;font-size:10px}.actor5 small{font-size:10px}.actor5{animation:none}.avatar5{width:42px}.capt5 .avatar5{width:57px}.hud5,.ticker5{font-size:.73rem}.hud5{top:6px;left:6px}.ticker5{bottom:4px;padding:5px}.lab5 .row{gap:8px}.labGrid{gap:13px}.tools{gap:13px}.brand{font-size:1.12rem}.immersive .scene5{min-height:550px}}
 @media(prefers-reduced-motion:reduce){.actor5,.bob5,.shoe5,.parcel5{animation:none}.parcel5{display:none}}
+
+.office6{margin-top:18px;overflow-wrap:anywhere}
+.office6 .head{flex-wrap:wrap;gap:10px}
+.office6 .stack,.desk6{align-content:start;align-items:start}
+.desk6{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+.hero6{background:radial-gradient(ellipse at 12% 0,#183941,transparent 55%),linear-gradient(130deg,#102331,#151e31)}
+.hero6 .btn{font-size:.84rem}
+.mandate6{display:flex;gap:22px;align-items:center;padding:16px 0}
+.mandate6 .avatar5{width:79px;height:98px;display:block;filter:drop-shadow(0 4px 12px #50d7c529)}
+.mandate6>div:last-child{flex:1;max-width:560px}
+.mandate6 h2{font-size:1.34rem;margin:3px 0}
+.mandate6 p,.office6 .sub{font-size:.85rem;margin:6px 0;color:#bdcbdf}
+.office6 small{display:block;font-size:.78rem;color:#a4b9d0}
+.stats6{border-top:1px solid #ffffff1f;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:14px}
+.stats6 strong{display:block;font-size:1.3rem}
+.tree6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.section6{margin:17px 0 9px}
+.pick6{white-space:normal;text-align:left;background:#182637;border:1px solid #294057;border-radius:10px;padding:12px 14px;width:100%;justify-content:space-between;line-height:1.45}
+.pick6+.pick6:not(.tree6 *){margin-top:8px}
+.pick6 em{color:#93caff;font-weight:600;font-style:normal}
+.pick6 small{margin-top:3px}
+.pick6:disabled{opacity:.52}
+.chosen6,.pick6:hover:enabled{background:#123535;border-color:#52dfb6;color:#68f1c9}
+.office6 .gauge5{margin:8px 0;height:6px}
+.office6 .neg{color:var(--red)}
+.row6{display:grid;grid-template-columns:.83fr 1fr 1fr;text-align:right;border-bottom:1px solid var(--line);padding:9px 0;font-size:.91rem}
+.row6>span:first-child{text-align:left;color:var(--muted)}
+.preview6 .head{margin-bottom:9px}
+.preview6 .commit6{width:100%;margin:18px 0 8px}
+.preview6>.btLink{margin-top:8px;font-size:.85rem}
+.office6 .btLink{white-space:normal}
+@media(max-width:780px){.desk6{grid-template-columns:minmax(0,1fr)}.desk6>.stack{display:contents}.desk6>.stack:first-child>section+section{order:3}.desk6>.stack:last-child>section:last-child{order:4}.office6 .stats6{grid-template-columns:repeat(2,1fr)}.office6 .pick6{padding:10px;font-size:.82rem}.office6 .row{gap:8px}.office6 .mandate6{gap:12px}.office6 .row6{font-size:.8rem}.office6 .head select{max-width:100%}}
+.mandate6>div:nth-child(2){flex:1;max-width:560px}
+.mandate6>.path6:last-child{margin-left:auto;flex:0 1 290px}
+.path6 span{color:var(--green)}.path6 svg{display:block;width:100%;height:95px}
+.review6{border-left:3px solid var(--green);padding:8px 12px;background:#123233;margin:9px 0 16px;font-size:.87rem}
+@media(max-width:720px){.mandate6{flex-wrap:wrap}.mandate6>.path6:last-child{flex-basis:100%;display:flex;align-items:center;justify-content:space-between}.path6 svg{width:54%;height:70px}.mandate6>div:nth-child(2){min-width:145px}}

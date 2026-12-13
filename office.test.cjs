@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict'),E=require('./dist/engine');
+const find=(w,id='PATH')=>w.companies.find(c=>c.id===id);
+const w=E.initial(),original=structuredClone(w),blank={tech:-1,hire:false,respond:false,strategy:'auto'};
+const play=(v,plan={},id='PATH')=>E.govern(v,id,{...blank,...plan});
+assert.deepEqual(play(w).companies,E.step(w).companies);
+assert.throws(()=>play(w,{tech:1}),/Invalid/);
+const plan={tech:0,hire:true,respond:true};
+const trial=play(w,plan);
+assert.deepEqual(play(w,plan),trial);
+assert.deepEqual(w,original);
+const rival=E.agenda(w,'PATH').peer.id;
+assert.equal(find(trial,rival).domain,find(w,rival).domain-3);
+assert.deepEqual(find(trial).tech6,[0]);
+assert.equal(trial.turn6.cost,6);
+assert.throws(()=>play(trial,{tech:0}),/Invalid/);
+assert.throws(()=>play(trial,{...plan,tech:1}),/Budget/);
+const second=play(trial,{tech:1});
+assert.deepEqual(find(second).tech6,[0,1]);
+assert.equal(second.office6.until,2031);
+assert.equal(play(second,{},'GOOGL').office6.from,2028);
+assert.equal(E.agenda({...w,unrest:20},'PATH').issue,'labor');
+const fifth=E.run(second,3).at(-1);
+assert.equal(play(fifth).office6.from,2031);
+assert.equal(fifth.turn6,undefined);
+assert.throws(()=>play({...w,year:E.end}),/Inactive/);
+for(const c of w.companies){
+ const v=play(w,{strategy:c.strategy,tech:2},c.id);
+ assert.ok(Number.isFinite(find(v,c.id).margin));
+ assert.equal(v.office6.id,c.id);
+}
+console.log('CEO preview, technology prerequisites, budget, recruitment, term rollover and all 145 companies passed');
