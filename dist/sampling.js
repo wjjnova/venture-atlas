@@ -1,4 +1,4 @@
-importScripts('history.js','engine.js');
+importScripts('history.js','financial12.js','engine.js');
 onmessage=({data:{w,n,count}})=>{
  const stats=new Map(w.companies.map(c=>[c.id,{name:c.name,first:0,survive:0,bankrupt:0,deals:0,rev:[]}]));
  const society={white:[],blue:[],wage:[],buy:[]};let bans=0;

@@ -5,3 +5,4 @@ dist/research/
 node_modules/
 .DS_Store
 VentureAtlas-*.json
+dist/server/

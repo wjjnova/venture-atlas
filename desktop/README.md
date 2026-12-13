@@ -47,3 +47,9 @@ Start with Company. Choose Manage for annual decisions, Match for a race or Worl
 ## V10
 
 Use Match → Tesla ventures to set expansion assumptions. Run the match and select Monthly replay or World events. For local automation use `node rivals.cjs schema` and see AGENTS.md.
+
+## V12 Explore
+
+Use Explore → Model a company, or Companies → Model company. Adjust a template or review an AI draft, preview its impact, then save locally. This only changes Explore experiments. New company creation still updates your management world. The V12 models are simulations and include unverified assumptions. For manual or offline use, paste a JSON model. Direct AI requests are optional and can use your plan or API allowance. Read the prompt before sending.
+
+运行探索对战后调整假设，自动与初次结果对比。探索下方提供自定义企业建模，可手动编辑、粘贴 JSON 或选择已连接的 AI。模型须预览后才能应用，保存在当前设备。新建公司会加入经营世界，自定义业务参数仅用于探索。来源与估计需自行核实。

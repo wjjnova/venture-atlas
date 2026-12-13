@@ -2,9 +2,21 @@
 
 A browser-based simulation of 145 companies navigating AI adoption, automation and social change. Switch between Chinese and English from the header.
 
+## V12 · Explore and model a company
+
+Explore revision 3 uses dated SEC 10-K data for 17 companies. [Financial scoring and validation](docs/design/filing-calibration.md) covers the replay protocol, limitations and original filings. Run `node research/evaluate.cjs` to regenerate scores and `node filings.test.cjs` to verify them.
+
+Explore runs separate V12 experiments. Start with Tesla and Uber, change a single assumption, then run again. The original stays fixed for that pair and world during this session. Open **Model a company** to edit, generate or import a reviewed model for an existing or new company. Company management and saved worlds retain the V11 rules. No credentials are needed for manual editing or running the simulation.
+
+- `node rivals.cjs run '{"models12":{}}'` runs Explore defaults. Omitting models12 preserves V11.
+- `node rivals.cjs template PATH` returns an editable model. Pass the reviewed object under models12.PATH. Commands months and world expose monthly market and input flows.
+- `node validate-models.cjs 200` reproduces the paired sensitivity and neutral-driver checks. See [validation notes](docs/design/v12-validation.md) for scope, assumptions and limitations.
+- Explore revision 2 covers 21 specialists. Run `node validate-rivals.cjs 100` for ten paired comparisons and `node symmetry.test.cjs` for accounting and compatibility checks. See [results and limitations](docs/design/v12-rivals.md). `node rivals.cjs products12` lists the Explore projects and relative allocation weights. `products` still lists the V11 management projects.
+- Optional Chromium tests require Python Playwright, a running local server on 4173 and the scripts `python tests/mobile.py`, `python tests/explore.py` and `python tests/insights.py`.
+
 ## V11 · Company, Match and World
 
-Start in Company. Select a business, inspect the portfolio or choose Manage for hiring, technology, board decisions and the annual plan. Ask AI and What if follow that company. Match runs a separate head-to-head simulation. World contains the economic controls and research tools.
+Open Companies. Select a business, inspect the portfolio or choose Manage for hiring, technology, board decisions and the annual plan. Ask AI and What if follow that company. Match runs a separate head-to-head simulation. World contains the economic controls and research tools.
 
 The 2026 opening snapshot supports five annual transitions through 2031. Advancing a year reduces the remaining forecast by one. Legacy saves load up to 2031 into a separate local autosave. Keep the original file to retain later history. The archived V1 entry now redirects to the company page.
 
@@ -85,3 +97,7 @@ The no-shock run removes only execution shocks. **Try 24 seeds** uses the starti
 **Challenge a friend** locks the starting conditions and rival plan. Send the link or load it through **Match → Open a challenge**. A modified world travels as a JSON file containing its current roster and events. Review before sharing. Challenge scores are recomputed locally. No game server adjudicates the match.
 
 **Saves** offers three manual cloud slots per signed-in account on the hosted version. Local autosaves stay on the device. The server requires a trusted gateway that strips client identity headers and supplies authenticated user IDs, plus an R2 binding named SAVES. Never expose the worker directly without this gateway. Run the local export and packaging steps above before `node build.cjs`. Run `node replay.test.cjs` and `node cloud.test.cjs` to check attribution, challenges, account isolation and conditional writes.
+
+## V12 手机体验
+
+默认进入探索，调整假设后再次运行可比较同一起点的结果。首页下方「自定义企业模型」支持选择已有公司或新建公司、编辑多条业务、核对 AI 草案或导入 JSON。保存前先预览。自定义业务模型仅在本机探索对战生效，经营世界保留 V11。详见[验证记录](docs/design/v12-validation.md)。

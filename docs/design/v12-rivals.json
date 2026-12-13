@@ -1,0 +1,404 @@
+{
+  "revision": 2,
+  "seedRange": [
+    1,
+    100
+  ],
+  "gap": "Left minus right cumulative revenue growth, pp. Exits excluded.",
+  "pairs": {
+    "PATH/now": {
+      "before": {
+        "completed": 95,
+        "exits": 5,
+        "leftLeads": 85,
+        "rightLeads": 10,
+        "p10": -4.105,
+        "median": 115.7469,
+        "p90": 249.8108
+      },
+      "after": {
+        "completed": 96,
+        "exits": 4,
+        "leftLeads": 0,
+        "rightLeads": 96,
+        "p10": -68.2113,
+        "median": -47.4725,
+        "p90": -32.743
+      },
+      "seed42": {
+        "left": 72.5338,
+        "right": 117.1156,
+        "gap": -44.5818
+      }
+    },
+    "sf/now": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 13,
+        "rightLeads": 87,
+        "p10": -20.3572,
+        "median": -11.5167,
+        "p90": 2.7586
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 0,
+        "rightLeads": 100,
+        "p10": -48.3076,
+        "median": -31.567,
+        "p90": -17.8263
+      },
+      "seed42": {
+        "left": 70.606,
+        "right": 117.1156,
+        "gap": -46.5096
+      }
+    },
+    "NVDA/AMD": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 100,
+        "rightLeads": 0,
+        "p10": 163.05,
+        "median": 214.9002,
+        "p90": 246.876
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 100,
+        "rightLeads": 0,
+        "p10": 51.3443,
+        "median": 78.6349,
+        "p90": 100.1719
+      },
+      "seed42": {
+        "left": 246.4721,
+        "right": 177.3729,
+        "gap": 69.0993
+      }
+    },
+    "ms/GOOGL": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 100,
+        "rightLeads": 0,
+        "p10": 28.9879,
+        "median": 53.221,
+        "p90": 75.2129
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 95,
+        "rightLeads": 5,
+        "p10": 5.7544,
+        "median": 25.6421,
+        "p90": 45.9182
+      },
+      "seed42": {
+        "left": 126.7119,
+        "right": 95.8893,
+        "gap": 30.8226
+      }
+    },
+    "ms/AMZN": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 100,
+        "rightLeads": 0,
+        "p10": 48.8066,
+        "median": 73.2757,
+        "p90": 97.9626
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 100,
+        "rightLeads": 0,
+        "p10": 20.5189,
+        "median": 42.5369,
+        "p90": 63.0394
+      },
+      "seed42": {
+        "left": 126.7119,
+        "right": 96.839,
+        "gap": 29.8729
+      }
+    },
+    "GOOGL/META": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 78,
+        "rightLeads": 22,
+        "p10": -6.4955,
+        "median": 12.5354,
+        "p90": 27.4322
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 58,
+        "rightLeads": 42,
+        "p10": -15.0299,
+        "median": 4.3645,
+        "p90": 20.6322
+      },
+      "seed42": {
+        "left": 95.8893,
+        "right": 112.516,
+        "gap": -16.6268
+      }
+    },
+    "OAI/ANT": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 22,
+        "rightLeads": 78,
+        "p10": -262.4188,
+        "median": -118.7968,
+        "p90": 45.2325
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 11,
+        "rightLeads": 89,
+        "p10": -50.4658,
+        "median": -26.7697,
+        "p90": 4.1938
+      },
+      "seed42": {
+        "left": 205.7874,
+        "right": 223.0507,
+        "gap": -17.2632
+      }
+    },
+    "TSLA/UBER": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 66,
+        "rightLeads": 34,
+        "p10": -10.8794,
+        "median": 4.3823,
+        "p90": 15.2366
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 59,
+        "rightLeads": 41,
+        "p10": -12.2385,
+        "median": 2.0873,
+        "p90": 11.8091
+      },
+      "seed42": {
+        "left": 76.6389,
+        "right": 79.7527,
+        "gap": -3.1138
+      }
+    },
+    "TSLA/F": {
+      "before": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 98,
+        "rightLeads": 2,
+        "p10": 10.3037,
+        "median": 17.9929,
+        "p90": 30.7025
+      },
+      "after": {
+        "completed": 100,
+        "exits": 0,
+        "leftLeads": 98,
+        "rightLeads": 2,
+        "p10": 8.6064,
+        "median": 16.0976,
+        "p90": 26.4963
+      },
+      "seed42": {
+        "left": 76.6389,
+        "right": 66.8762,
+        "gap": 9.7627
+      }
+    },
+    "SPCX/RKLB": {
+      "before": {
+        "completed": 62,
+        "exits": 38,
+        "leftLeads": 61,
+        "rightLeads": 1,
+        "p10": 45.398,
+        "median": 140.1271,
+        "p90": 206.9224
+      },
+      "after": {
+        "completed": 75,
+        "exits": 25,
+        "leftLeads": 70,
+        "rightLeads": 5,
+        "p10": 8.7692,
+        "median": 27.3342,
+        "p90": 59.4463
+      },
+      "seed42": {
+        "left": 144.1951,
+        "right": 170.4001,
+        "gap": -26.2051
+      }
+    }
+  },
+  "workflow": {
+    "pauseLeft": {
+      "completed": 96,
+      "exits": 4,
+      "leftLeads": 0,
+      "rightLeads": 96,
+      "p10": -72.7166,
+      "median": -59.3471,
+      "p90": -44.1392,
+      "seed42": [
+        63.3486,
+        117.1033
+      ]
+    },
+    "pauseRight": {
+      "completed": 96,
+      "exits": 4,
+      "leftLeads": 0,
+      "rightLeads": 96,
+      "p10": -53.9743,
+      "median": -36.8114,
+      "p90": -22.6759,
+      "seed42": [
+        72.927,
+        100.1719
+      ]
+    },
+    "pauseBoth": {
+      "completed": 96,
+      "exits": 4,
+      "leftLeads": 0,
+      "rightLeads": 96,
+      "p10": -60.3812,
+      "median": -48.2959,
+      "p90": -35.1888,
+      "seed42": [
+        63.7125,
+        100.1601
+      ]
+    },
+    "equalStartingTraits": {
+      "completed": 96,
+      "exits": 4,
+      "leftLeads": 38,
+      "rightLeads": 58,
+      "p10": -23.7152,
+      "median": -2.4924,
+      "p90": 11.9457,
+      "seed42": [
+        94.4877,
+        95.0769
+      ]
+    },
+    "presets": {
+      "均衡演进": -44.5818,
+      "智能爆发": -58.3029,
+      "本地优先": -58.1737,
+      "强监管时代": -39.3344,
+      "席位危机": -45.324,
+      "机器替代浪潮": -56.9726
+    },
+    "history": [
+      {
+        "id": "now",
+        "originDate": "2018-12-31",
+        "date": "2019-12-31",
+        "soloM": 3204.5803,
+        "actualM": 3460,
+        "apePct": 7.3821
+      },
+      {
+        "id": "now",
+        "originDate": "2019-12-31",
+        "date": "2020-12-31",
+        "soloM": 4223.0421,
+        "actualM": 4520,
+        "apePct": 6.5699
+      },
+      {
+        "id": "now",
+        "originDate": "2020-12-31",
+        "date": "2021-12-31",
+        "soloM": 5437.9196,
+        "actualM": 5896,
+        "apePct": 7.7693
+      },
+      {
+        "id": "now",
+        "originDate": "2021-12-31",
+        "date": "2022-12-31",
+        "soloM": 7004.1093,
+        "actualM": 7245,
+        "apePct": 3.3249
+      },
+      {
+        "id": "now",
+        "originDate": "2022-12-31",
+        "date": "2023-12-31",
+        "soloM": 8551.1807,
+        "actualM": 8971,
+        "apePct": 4.6797
+      },
+      {
+        "id": "PATH",
+        "originDate": "2022-01-31",
+        "date": "2023-01-31",
+        "soloM": 1150.9478,
+        "actualM": 1058.581,
+        "apePct": 8.7255
+      },
+      {
+        "id": "now",
+        "originDate": "2023-12-31",
+        "date": "2024-12-31",
+        "soloM": 10523.0043,
+        "actualM": 10984,
+        "apePct": 4.197
+      },
+      {
+        "id": "PATH",
+        "originDate": "2023-01-31",
+        "date": "2024-01-31",
+        "soloM": 1241.1083,
+        "actualM": 1308.072,
+        "apePct": 5.1193
+      },
+      {
+        "id": "now",
+        "originDate": "2024-12-31",
+        "date": "2025-12-31",
+        "soloM": 12684.9851,
+        "actualM": 13278,
+        "apePct": 4.4661
+      },
+      {
+        "id": "PATH",
+        "originDate": "2024-01-31",
+        "date": "2025-01-31",
+        "soloM": 1512.5801,
+        "actualM": 1429.664,
+        "apePct": 5.7997
+      }
+    ]
+  }
+}

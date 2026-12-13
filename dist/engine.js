@@ -150,6 +150,20 @@ const Engine = (() => {
   return 100*Math.expm1(coef.b0+coef.b1*delta(lag[0],lag[1])+coef.b2*delta(lag[1],lag[2]))
  }
  const latest=fit(2025);
+ const filings12=typeof FilingSignals12!=='undefined'?FilingSignals12:require('./financial12.js');
+ // Apply dated financials to the Explore fork only. Do not overwrite
+ // management saves, manual edits, or the starting state of old challenges.
+ function opening12(w){
+  if(w.revision12!==3||w.legacy12||w.year!==start||w.opened12)return w;
+  const companies=w.companies.map(c=>{
+   const f=filings12.signals[c.ticker];
+   if(!f||!c.vintage||c.dead||c.edited||!c.lag||c.refGrowth!==c.growth)return c;
+   const rev=f.lag[0]/100;
+   return {...c,rev,base:rev,lag:f.lag.map(v=>v/100),vintage:+f.end.slice(0,4),
+    margin:f.margin??c.margin,filing12:f.ticker}
+  });
+  return {...w,companies:rank(companies),opened12:true}
+ }
  function initializeFacts(c){
   const d=facts[c.ticker];if(!d)return;
   const r=d.earn[2025],split=c.ticker==='HON',liquid=!['JPM','BAC','GS','AXP','HON'].includes(c.ticker);
@@ -255,7 +269,62 @@ const Engine = (() => {
   ['cell','SPCX','Direct to cell','手机直连卫星','connectivity',8600,550,28,17,'TMUS',9],
   ['launch','SPCX','Launch services','发射服务','launch',9500,520,29,12,'RKLB',4]
  ].map(([key,id,name,zh,market,tamM,investmentM,marginPct,riskPct,rival,delay])=>({key,id,name,zh,market,tamM,investmentM,marginPct,riskPct,rival,delay}));
+ // Explore revision 2. Paired opportunities are hypotheses about incremental
+ // contracts only. They inherit the same market, risk, time to launch and
+ // economics. Funding scales with opening revenue, not company identity.
+ const rivals12=[
+  ['govern','nowGovern','now','AI governance','AI 治理','PATH'],
+  ['orchestrate','nowFlow','now','Workflow agents','工作流智能体','PATH'],
+  ['routing','nowRoute','now','Model orchestration','模型调度','PATH'],
+  ['orchestrate','sfAgents','sf','CRM agents','客户关系智能体','now'],
+  ['govern','sfGovern','sf','Agent controls','智能体管控','PATH'],
+  ['gpu','amdGpu','AMD','AI accelerators','AI 加速器','NVDA'],
+  ['infer','amdInfer','AMD','Inference hardware','推理硬件','NVDA'],
+  ['edge','amdEdge','AMD','Embedded AI','嵌入式 AI','NVDA'],
+  ['azure','awsAI','AMZN','AWS inference','AWS 推理','ms'],
+  ['azure','gcpAI','GOOGL','Cloud inference','云端推理','ms'],
+  ['search','metaAds','META','AI ad delivery','AI 广告投放','GOOGL'],
+  ['launch','rocketLaunch','RKLB','New launch contracts','新发射合同','SPCX'],
+  ['starlink','rocketBus','RKLB','Satellite systems','卫星系统','SPCX']
+ ];
+ const products12=products11.map(p=>({...p,market:p.key==='routing'?'routing':p.market})).concat(
+  rivals12.map(([base,key,id,name,zh,rival])=>{
+   const peer=products11.find(p=>p.key===base);
+   return {...peer,market:base==='routing'?'routing':peer.market,key,id,name,zh,rival}
+  }));
+ // Displacement comes from a pool of incumbents, never a hard-coded
+ // penalty on just one rival. These are modeled overlaps, not market shares.
+ const incumbents12={
+  agents:['PATH','now','sf','ms','ANT','OAI'],governance:['PATH','now','sf'],routing:['PATH','now','OAI'],
+  compute:['AMD','NVDA','AVGO'],cloudAI:['ms','AMZN','GOOGL'],inference:['AMD','NVDA','AVGO'],machines:['AMD','NVDA','ABB'],
+  assistant:['ms','GOOGL','OAI','ANT'],ads:['META','GOOGL'],coding:['cur','ANT','OAI','ms'],
+  launch:['SPCX','RKLB'],connectivity:['CMCSA','SPCX'],cell:['TMUS','SPCX'],satellites:['RKLB','SPCX'],rides:['UBER']
+ };
+ for(const p of products12){
+  if(['azure','awsAI','gcpAI'].includes(p.key))p.market='cloudAI';
+  if(p.key==='rocketBus')p.market='satellites'
+ }
+ const revised12=w=>!!w.models12&&!w.legacy12;
+ const projects12=w=>revised12(w)?products12:products11;
+ // This diagnostic changes only subjective starting scores. It is not
+ // a new baseline and never writes to a saved world.
+ const comparedTraits12=['risk','record','data','domain','agent','local','seat'];
+ function neutral12(w,ids){
+  const copy=structuredClone(w);
+  const [left,right]=ids.map(id=>copy.companies.find(c=>c.id===id));
+  for(const key of comparedTraits12)left[key]=right[key]=(left[key]+right[key])/2;
+  return copy
+ }
+ const rollout12={spendPct:5,salesPerDollar:2};
  const keys11=new Set(products11.map(p=>p.key));
+ const keys12=new Set(products12.map(p=>p.key));
+ function levels12(raw={}){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.entries(raw).some(([k,v])=>!keys12.has(k)||![0,1,2].includes(v)))throw Error('Invalid Explore portfolio');
+  return {...raw}
+ }
+ function baseLevels12(raw){
+  return Object.fromEntries(Object.entries(levels12(raw)).filter(([k])=>keys11.has(k)))
+ }
  function levels11(raw={}){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.entries(raw).some(([k,v])=>!keys11.has(k)||![0,1,2].includes(v)))throw Error('Invalid portfolio');
   return {...raw}
@@ -273,13 +342,20 @@ const Engine = (() => {
  }
  function settle11(w,x,old,op){
   const {levels,ledger:previous}=w.fund11;
-  const ledger={},pool={},effects={};
+  const ledger={},pool={},effects={},projects=projects12(w),revised=revised12(w);
+  const displaced=new Map();
+  const totals={};
+  if(revised)for(const p of projects)totals[p.id]=(totals[p.id]||0)+p.investmentM;
   const add=(id,label,value)=>{const v=effects[id]??={sales:0,lost:0,profit:0};v[label]+=value};
-  for(const p of products11){
+  for(const p of projects){
    const c=old.get(p.id),last=previous[p.key],level=levels[p.key]??1;
    const active=!!c&&!c.dead&&level>0;
    const years=(last?.years||0)+(active&&!last?.failed?1:0);
-   const costM=active&&!last?.failed?p.investmentM*(level===2?1.8:1)*(.84**(years-1)):0;
+   // A single budget envelope prevents a longer project list from buying
+   // extra growth. Freeze the scale when entering Explore, even after a save.
+   const openingM=last?.openingM??(c?.rev||0)*100;
+   const allocation=revised?openingM*rollout12.spendPct/100*p.investmentM/totals[p.id]:p.investmentM;
+   const costM=active&&!last?.failed?allocation*(level===2?1.8:1)*(.84**(years-1)):0;
    const failed=!!last?.failed||!!(active&&prob(w,'venture/'+p.key,p.riskPct/100*(level===2?.8:1)));
    const months=Math.max(0,12*years-p.delay);
    const fit=p.market==='rides'?x.ai*(1-.65*x.reg):p.market==='machines'?x.robot:p.market==='governance'?.6+x.reg*.4:x.adopt*.55+.45;
@@ -288,19 +364,49 @@ const Engine = (() => {
    const r=ledger[p.key]={years,level,failed,failedYear:failed?last?.failedYear||w.year+1:null,adoption,costM,salesM:0,lostM:0,profitM:0};
    const group=pool[p.market]??={budget:0,claims:0};
    group.budget=Math.max(group.budget,p.tamM);
-   r.claim=p.tamM*adoption;group.claims+=r.claim
+   r.claim=p.tamM*adoption;
+   if(revised){
+    r.openingM=openingM;
+    r.investedM=(last?.investedM||0)+costM;
+    // Preserve existing contracts when forking from a later V11 save.
+    r.inheritedM=last?.inheritedM??last?.salesM??0;
+    r.capacityM=r.inheritedM+r.investedM*rollout12.salesPerDollar*adoption;
+    r.claim=active&&!failed?Math.min(p.tamM,r.capacityM):0
+   }
+   group.claims+=r.claim
   }
   // Competing claims share a finite market. Existing buyers can also leave an incumbent.
   const taxi=op?.annual.TSLA?.['无人出租车']||0;
   pool.rides.budget=Math.max(0,pool.rides.budget-taxi);
-  for(const p of products11){
+  for(const p of projects){
    const r=ledger[p.key],last=previous[p.key],g=pool[p.market],rival=old.get(p.rival);
    r.salesM=r.claim*Math.min(1,g.budget/Math.max(g.claims,1));delete r.claim;
    r.profitM=r.salesM*p.marginPct/100-r.costM;
-   r.lostM=rival&&!rival.dead?Math.min(r.salesM*.14,rival.rev*100*.04):0;
+   if(revised){
+    const peers=incumbents12[p.market].map(id=>old.get(id)).filter(c=>c&&!c.dead&&c.id!==p.id&&c.rev>0);
+    const total=sum(peers,c=>c.rev);
+    r.transfers={};
+    for(const peer of peers){
+     const list=displaced.get(peer.id)||[];
+     list.push({r,amount:r.salesM*.14*peer.rev/total});
+     displaced.set(peer.id,list)
+    }
+    // A V11 save can have a named incumbent and no transfer breakdown.
+    const prior=last?.transfers||{[p.rival]:last?.lostM||0};
+    for(const [id,v] of Object.entries(prior))add(id,'lost',v)
+   }else r.lostM=rival&&!rival.dead?Math.min(r.salesM*.14,rival.rev*100*.04):0;
    add(p.id,'sales',r.salesM-(last?.salesM||0));
    add(p.id,'profit',r.profitM-(last?.profitM||0));
-   add(p.rival,'lost',(last?.lostM||0)-r.lostM)
+   if(!revised)add(p.rival,'lost',(last?.lostM||0)-r.lostM)
+  }
+  for(const [id,claims] of displaced){
+   const requested=sum(claims,c=>c.amount);
+   const scale=requested?Math.min(1,old.get(id).rev*100*.04/requested):0;
+   for(const {r,amount} of claims){
+    const v=amount*scale;
+    if(v)r.transfers[id]=v;
+    r.lostM+=v;add(id,'lost',-v)
+   }
   }
   return {ledger,effects}
  }
@@ -522,7 +628,218 @@ const Engine = (() => {
   }
   return {...defaults10,...raw}
  }
+ // V12. All line parameters are scenario assumptions, not reported segment data.
+ // Shares cover existing operations only. New ventures have their own ledger.
+ const drivers12=['fleet','mobility','energy','services','accelerators','wafers','tools','cloud','tokens','subscriptions','ads','seats','devices','commerce'];
+ const originalLines12={
+  TSLA:[['Vehicles','fleet',68,4,-12,14,15],['Storage','energy',12,13,24,19,35],['Service','services',9,6,8,12,20]],
+  UBER:[['Trips','mobility',52,7,4,22,20],['Delivery','commerce',30,8,6,10,22]],
+  NVDA:[['Compute','accelerators',75,9,55,46,28,'TSM',22],['Graphics','devices',12,3,6,30,16,'TSM',18]],
+  AMD:[['Data center','accelerators',48,11,64,28,38,'TSM',31],['Client','devices',38,4,18,21,24,'TSM',25]],
+  TSM:[['Fabrication','wafers',81,4,10,38,16,'ASML',12]],
+  ASML:[['Lithography','tools',72,3,8,31,11],['Installed base','services',24,5,4,26,12]],
+  ms:[['Azure','cloud',34,10,34,32,26,'NVDA',16],['Workplace','seats',28,5,16,42,18]],
+  AMZN:[['AWS','cloud',18,11,31,32,26,'NVDA',14],['Stores','commerce',62,5,6,6,14]],
+  GOOGL:[['Search','ads',59,5,-15,36,17],['Cloud','cloud',15,12,39,21,30,'AMD',9]],
+  META:[['Ad impressions','ads',92,7,24,39,19,'NVDA',12]],
+  OAI:[['API','tokens',45,18,65,25,65,'ms',44],['Plus','subscriptions',48,14,46,36,47,'ms',25]],
+  ANT:[['API','tokens',72,20,76,22,78,'AMZN',42],['Claude','subscriptions',20,18,48,30,51,'GOOGL',20]],
+  sf:[['CRM','seats',77,6,13,27,17],['Automation','subscriptions',11,10,25,21,25,'AMZN',9]],
+  PATH:[['Robotic process automation','seats',76,4,8,24,14],['Support','services',14,1,-20,11,12]],
+  ad:[['Creative','seats',65,4,19,36,16],['Document','subscriptions',21,6,14,32,22,'ms',7]],
+  AAPL:[['Hardware','devices',72,3,6,28,13,'TSM',9],['Services','subscriptions',23,9,8,43,18]],
+  SHOP:[['Payments','commerce',67,12,14,10,30],['Storefront','subscriptions',25,8,12,28,22,'GOOGL',8]]
+ };
+ const lines12={...originalLines12,
+  PATH:[['Process automation','seats',60,4,8,24,20],['Cloud automation','subscriptions',20,10,28,23,28],['Support','services',10,1,-20,11,12]],
+  F:[['Vehicles','fleet',78,3,-8,8,10],['Commercial services','services',11,6,8,14,15]],
+  SPCX:[['Satellite connectivity','subscriptions',58,12,10,21,32],['Launch services','services',32,8,6,15,24]],
+  RKLB:[['Space systems','devices',65,12,14,12,32],['Launch services','services',25,10,8,8,26]],
+  now:[['Workflow subscriptions','seats',60,6,12,32,22],['Platform usage','subscriptions',26,11,25,28,30],['Professional services','services',4,2,-12,9,12]]
+ };
+ function template12(id,book=lines12){
+  return {source:'Scenario D',lines:(Object.hasOwn(book,id)?book[id]:[['Core','services',60,4,10,15,20]]).map(
+   ([name,driver,share,growth,ai,margin,capacity,supplier='',spend=0])=>({name,driver,share,growth,ai,margin,capacity,supplier,spend}))}
+ }
+ // Anchor the default weighted growth assumption to the frozen solo
+ // forecast. Do not re-center on user edits or on outcomes after the fork.
+ function anchor12(id,trendPct,book=lines12){
+  if(!Object.hasOwn(book,id)||!Number.isFinite(trendPct))return 0;
+  const {lines}=template12(id,book);
+  return trendPct-sum(lines,r=>r.share*r.growth)/sum(lines,r=>r.share)
+ }
+ function trend12(c,years){
+  if(!c.lag||!years)return null;
+  let lag=c.lag;
+  for(let i=0;i<years;i++)lag=[lag[0]*(1+calibrated(latest,lag)/100),...lag.slice(0,2)];
+  return 100*((lag[0]/c.lag[0])**(1/years)-1)
+ }
+ const bounds12={share:[.1,100],growth:[-45,65],ai:[-100,100],margin:[-50,85],capacity:[0,120],spend:[0,80]};
+ function validate12(id,raw,companies){
+  const has=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+  const text=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[<>\x00-\x1f]/.test(s);
+  const known=k=>companies.some(c=>c.id===k);
+  if(!known(id)||!has(raw,['lines','source'])||!text(raw.source,180)||!Array.isArray(raw.lines)||!raw.lines.length||raw.lines.length>6)throw Error('Expected a source and 1–6 business lines');
+  const names=new Set();
+  const lines=raw.lines.map(r=>{
+   if(!has(r,['name','driver','supplier',...Object.keys(bounds12)])||!text(r.name,45)||names.has(r.name.trim())||!drivers12.includes(r.driver))throw Error('Invalid line name, fields or driver');
+   names.add(r.name.trim());
+   for(const [key,[min,max]] of Object.entries(bounds12))if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)throw Error(key+' · '+min+'–'+max);
+   if(r.supplier!==''&&(!known(r.supplier)||r.supplier===id)||!!r.supplier!==!!r.spend||r.spend+r.margin>100)throw Error('Check supplier, spend and margin');
+   return {...r,name:r.name.trim()}
+  });
+  if(sum(lines,r=>r.share)>100+1e-8)throw Error('Total share exceeds 100%');
+  return {source:raw.source.trim(),lines}
+ }
+ function scenario12(w,models={},revision=3){
+  if(!models||typeof models!=='object'||Array.isArray(models)||Object.keys(models).length>500)throw Error('Invalid scenario models');
+  return {...w,revision12:revision,models12:Object.fromEntries(Object.entries(models).map(([id,p])=>[id,validate12(id,p,w.companies)]))}
+ }
+
+ // Potential monthly trips. Outside demand includes trips not taken.
+ function rides12(demand,limit,uber,other,taxi,fee=5,discount=0,elasticity=.223,fare=16){
+  const u=uber*Math.exp(elasticity*discount),rest=u+other+3;
+  const robo=Math.min(limit,demand*taxi/(rest+taxi));
+  const remaining=demand-robo,platform=remaining*u/rest,peers=remaining*other/rest;
+  const receipts=(platform+peers)*15,net=platform*(fee-discount);
+  return {robo,platform,peers,outside:remaining*3/rest,net,receipts,
+   spend:net+peers*fee+receipts+robo*fare}
+ }
+ function transport12(old,p,x,cities,limit,last,month){
+  const active=id=>old.has(id)&&!old.get(id).dead;
+  const demand=cities*1e6;
+  // Price-sensitive plans target more elastic rider cohorts.
+  const elasticity=old.get('UBER')?.strategy==='price'?.46:.223;
+  const uber=active('UBER')?p.overlap/15:0,other=(100-p.overlap)*.075;
+  const taxi=2*x.trust*(.6+x.ai*.6);
+  const base=rides12(demand,0,uber,other,0);
+  // Choose a quarterly response using prior observations, never future draws.
+  let discount=last?.discount||0;
+  if((month-1)%3===0){
+   const forecast=d=>rides12(last?.demand||0,last?.limit||0,uber,other,last?.taxi||0,5,d,elasticity);
+   const promo=forecast(1),hold=forecast(0);
+   const budget=Math.max(0,(old.get('UBER')?.cash||0)*1e8*.02);
+   discount=last?.pressure>=2&&promo.net>hold.net&&promo.platform*3<=budget?1:0
+  }
+  if(!limit||!uber)discount=0;
+  const actual=rides12(demand,limit,uber,other,taxi,5,discount,elasticity);
+  const pressure=actual.platform<base.platform*.98?(last?.pressure||0)+1:0;
+  const driverM=(actual.receipts-base.receipts)*2/3/1e6;
+  const spendM=(actual.spend-base.spend)/1e6;
+  // No same-month recycling. Only the covered households enter this channel.
+  const retailM=((last?.driverM||0)*.8-(last?.spendM||0)*.6)*.3;
+  return {month,demand,limit,taxi,discount,pressure,base,actual,driverM,spendM,retailM,
+   uberM:(actual.net-base.net)/1e6,driverHours:(actual.receipts-base.receipts)/15*.5}
+ }
+
+ // Monthly volume and price indices for a fixed slice of opening revenue.
+ // Supplier orders use the CHANGE from the opening contract, delivered next
+ // month. Orders never feed another procurement round within the same tick.
+ function economy12(w,x,old,op){
+  const state=w.economy12, firms={},months=[],models=new Map();
+  const live=id=>old.has(id)&&!old.get(id).dead;
+  const book=w.legacy12?originalLines12:lines12;
+  const ids=Array.from(new Set([...Object.keys(book),...Object.keys(w.models12)])).filter(live).sort();
+  let orders=state?.pending||[];
+  for(const id of ids){
+   const c=old.get(id),model=w.models12[id]||template12(id,book);
+   models.set(id,model);
+   const lines=model.lines.map((r,i)=>{
+    const prev=state?.firms[id]?.lines[i];
+    const openingM=prev?.openingM??c.rev*r.share;
+    return {name:r.name,driver:r.driver,openingM,volume:prev?.volume??1,price:prev?.price??1,
+     capacity:prev?.capacity??1,revenueM:0,profitM:0,lostM:0}
+   });
+   const anchor=state?.firms[id]?.anchor??anchor12(id,trend12(c,end-w.year),book);
+   firms[id]={lines,anchor,source:model.source,share:sum(model.lines,r=>r.share),supplyM:0,consumerM:0}
+  }
+  // Convert annual usage into compute units separately from the API price.
+  // A 50% efficiency gain with 60% more tasks means 80% as much compute.
+  const month0=(w.year-start)*12;
+  for(let t=1;t<=12;t++){
+   const pending=[],delivered=[],incoming=new Map();
+   // Split the available monthly order envelope proportionally, independently
+   // of company traversal order. Residual demand goes to outside suppliers.
+   const requested=new Map();
+   for(const r of orders)if(live(r.buyer)&&live(r.supplier)){
+    requested.set(r.supplier,(requested.get(r.supplier)||0)+Math.abs(r.deltaM))
+   }
+   const consumerM=(op?.months[t-1]?.market?.retailM||0);
+   for(const [id,weight] of [['AMZN',.2],['WMT',.25],['SHOP',.02]]){
+    if(!live(id))continue;
+    const seller=firms[id]??={lines:[],share:0,source:'Retail',consumerM:0,supplyM:0};
+    seller.consumerM+=consumerM*weight;
+    incoming.set(id,consumerM*weight)
+   }
+   for(const order of orders){
+    if(!live(order.supplier)||!live(order.buyer))continue;
+    const seller=firms[order.supplier]??={lines:[],share:0,source:'Supplier',consumerM:0,supplyM:0};
+    const budget=old.get(order.supplier).rev*100*.10/12;
+    const factor=Math.min(1,budget/Math.max(1e-12,requested.get(order.supplier)));
+    const deltaM=order.deltaM*factor;
+    seller.supplyM+=deltaM;
+    incoming.set(order.supplier,(incoming.get(order.supplier)||0)+deltaM);
+    delivered.push({...order,deltaM,externalM:order.deltaM-deltaM})
+   }
+   for(const id of ids){
+    const firm=firms[id],c=old.get(id),model=models.get(id);
+    const adopt=x.adopt-w.adopt,efficiency=1-x.cost/w.cost,skill=c.agent/100;
+    for(const [i,r] of model.lines.entries()){
+     const l=firm.lines[i],supplier=r.supplier;
+     // Replace the year-one trend, never stack it on the original anchor.
+     const offset=c.filing12&&w.year===start?anchor12(id,filings12.signals[c.filing12].growth):firm.anchor;
+     let demand=(r.growth+offset)/100+adopt*r.ai/100,price=0;
+     switch(r.driver){
+      case 'fleet': demand+=.18*x.db-.08*adopt;price=-.03*efficiency;break;
+      case 'mobility': demand+=.25*(x.buy/w.buy-1);break;
+      case 'energy': demand+=.35*x.dw;break;
+      case 'accelerators': demand+=.65*x.dw+.3*adopt;price=-.1*efficiency;break;
+      case 'wafers': demand+=.28*x.dw;break;
+      case 'tools': demand+=.2*(state?.computeGrowth||0);break;
+      case 'cloud': demand+=.4*adopt+.35*efficiency;price=-.25*efficiency;break;
+      case 'tokens': demand+=.5*adopt+.9*efficiency;price=-.62*efficiency;break;
+      case 'subscriptions': demand+=skill*adopt*.3;break;
+      case 'ads': demand+=.25*skill*adopt+.35*(x.buy/w.buy-1);break;
+      case 'seats': demand-=adopt*c.seat/100;price=.06*skill*adopt;break;
+      case 'devices': demand+=.16*adopt+.6*(x.buy/w.buy-1);break;
+      case 'commerce': demand+=.8*(x.buy/w.buy-1);break;
+      case 'services': demand+=.2*(x.buy/w.buy-1);break;
+     }
+     const capacity=r.capacity/100*(supplier&&!live(supplier)?0:1);
+     l.capacity*=Math.pow(1+capacity,1/12);
+     const wanted=l.volume*Math.pow(Math.max(.1,1+demand),1/12);
+     l.volume=Math.min(wanted,l.capacity);
+     l.price*=Math.pow(1+price,1/12);
+     const sales=l.openingM*l.volume*l.price/12;
+     l.revenueM+=sales;
+     l.lostM+=(wanted-l.volume)*l.openingM*l.price/12;
+     l.profitM+=sales*r.margin/100;
+     if(supplier&&live(supplier)){
+      // Incoming orders are already in the seller ledger. Only their
+      // input cost propagates. Each hop absorbs at least 20% of the change.
+      const pass=(incoming.get(id)||0)*r.share/100;
+      const usage=r.driver==='tokens'?l.openingM*l.volume/12*(x.cost/(state?.openingCost||w.cost))**.35:sales;
+      const deltaM=(Math.max(0,usage+pass)-l.openingM/12)*r.spend/100;
+      pending.push({buyer:id,supplier,line:i,deltaM,month:month0+t+1})
+     }
+    }
+   }
+   months.push({month:month0+t,delivered,consumerM});
+   orders=pending
+  }
+  for(const [id,f] of Object.entries(firms)){
+   const prev=state?.firms[id];
+   f.salesM=sum(f.lines,l=>l.revenueM);
+   f.profitM=sum(f.lines,l=>l.profitM);
+   f.previousM=prev?.salesM??sum(f.lines,l=>l.openingM);
+   f.supplyDeltaM=f.supplyM-(prev?.supplyM||0);
+   f.consumerDeltaM=f.consumerM-(prev?.consumerM||0)
+  }
+  return {firms,months,pending:orders,computeGrowth:x.dw,openingCost:state?.openingCost||w.cost}
+ }
+
  function operations10(w,x,old){
+  let market= w.models12 ? w.sim10.prior?.market : undefined;
   const {config:p,age,prior}=w.sim10,months=[],annual={},previous=prior?.annual||{};
   const tesla=old.get('TSLA'),active=tesla&&!tesla.dead;
   const stop=w.ban&&w.target==='blue',capacity=stop?0:(x.strike?.65:1);
@@ -537,7 +854,9 @@ const Engine = (() => {
    const cities=Math.floor(permits);
    const added=active?Math.floor(Math.min(cities*1250-fleet,capacity*(cities*45+150*p.cities))):0;
    fleet+=added;
-   const rides=active?fleet*30*13*x.trust*(x.boycott?.72:1):0;
+   const limit=active?fleet*30*13*x.trust*(x.boycott?.72:1):0;
+   if(w.models12)market=transport12(old,p,x,cities,limit,market,month);
+   const rides=market?market.actual.robo:limit;
    const units=active&&month>p.delay?Math.floor(p.robot*capacity*(.4+x.robot)*Math.min(20,1.075**(month-p.delay-1))):0;
    const fsd=(subs-opening)*99/1e6,fares=rides*16/1e6,optimus=units*.025;
    const flows={};
@@ -549,7 +868,7 @@ const Engine = (() => {
    book('TSLA','FSD 订阅',fsd);
    book('TSLA','无人出租车',fares);
    book('TSLA','机器人销售',optimus);
-   book('UBER','出行分流',-fares*p.overlap/100*.25);
+   book('UBER','出行分流',market?market.uberM:-fares*p.overlap/100*.25);
    // One foregone vehicle purchase per 25k rides across three OEMs.
    for(const [id,share] of [['F',.4],['GM',.4],['TSLA',.2]])book(id,'购车替代',-rides/25000*.035*share);
    for(const id of ['ABB','FIG','BOT']){
@@ -558,9 +877,9 @@ const Engine = (() => {
     book(id,'机器人竞争',-Math.min(optimus*.05,Math.max(0,cap-lost)))
    }
    const operating=active?fsd*.75+fares*.22+optimus*.18-added*.035-units*.005-(p.robot&&month<=p.delay?15:0):0;
-   months.push({month,subs:Math.round(subs),cities,newCities:cities-before,fleet,rides:Math.round(rides),units,flows,operating,orders:{}})
+   months.push({...(market?{market}:{}),month,subs:Math.round(subs),cities,newCities:cities-before,fleet,rides:Math.round(rides),units,flows,operating,orders:{}})
   }
-  return {subs,permits,fleet,months,annual,previous,operating:sum(months,m=>m.operating)}
+  return {...(market?{market}:{}),subs,permits,fleet,months,annual,previous,operating:sum(months,m=>m.operating)}
  }
  function renew10(list,w,op){
   // Twelve distinct cohorts renew. Winners retain a modest next-month advantage.
@@ -635,25 +954,32 @@ const Engine = (() => {
  // Link challenges replay standard worlds. Edited rosters travel in a file.
  function challenge9(w,ids,plans,preset,side,business=null){
   if(![0,1].includes(side))throw Error('side');
-  const plain=w.fund11?world11(w.fund11.levels):initial();
+  const plain=w.fund11?world11(revised12(w)?baseLevels12(w.fund11.levels):w.fund11.levels):initial();
   if(w.fund11)plain.fund11.tesla=w.fund11.tesla;
   const canonical=run(plain,w.year-start).at(-1);
   canonical.seed=w.seed;canonical.p=w.p;
-  const custom=JSON.stringify(canonical)!==JSON.stringify(w);
-  return {...(w.fund11?{v:11,portfolio:w.fund11.levels,tesla:w.fund11.tesla,business:config10(business||w.fund11.tesla)}:business?{v:10,business:config10(business)}:{v:9}),year:w.year,seed:w.seed,p:w.p,ids,side,preset,plans:ids.map((_,i)=>{
+  const {models12,legacy12,revision12,...starting}=w;
+  if(revised12(w)&&w.fund11)canonical.fund11.levels=w.fund11.levels;
+  const custom=JSON.stringify(canonical)!==JSON.stringify(starting);
+  return {...(w.fund11?{...(models12?{v:12,models12,revision:legacy12?1:revision12||2}:{v:11}),portfolio:w.fund11.levels,tesla:w.fund11.tesla,business:config10(business||w.fund11.tesla)}:business?{v:10,business:config10(business)}:{v:9}),year:w.year,seed:w.seed,p:w.p,ids,side,preset,plans:ids.map((_,i)=>{
    const a=plans[i];return a?plan8({...a,name:'Match plan',reason:''}):null
-  }),...(custom?{snapshot:w}:{})}
+  }),...(custom?{snapshot:starting}:{})}
  }
  function read9(x,check){
-  if(!x||![9,10,11].includes(x.v)||![0,1].includes(x.side)||!Number.isInteger(x.year)||x.year<start||x.year>=end||
+  if(!x||![9,10,11,12].includes(x.v)||![0,1].includes(x.side)||!Number.isInteger(x.year)||x.year<start||x.year>=end||
     !Array.isArray(x.ids)||x.ids.length!==2||!Array.isArray(x.plans)||x.plans.length!==2||
     !Number.isInteger(x.seed)||x.seed<0||x.seed>999999||typeof x.preset!=='string'||
     !x.p||Object.keys(x.p).length!==Object.keys(params).length||
     !Object.keys(params).every(k=>Number.isFinite(x.p[k])&&x.p[k]>=0&&x.p[k]<=(k==='cost'?80:100)))throw Error('Match data');
-  const startWorld=x.v===11?world11(x.portfolio):initial();
-  if(x.v===11)startWorld.fund11.tesla=config10(x.tesla);
-  const w=x.snapshot||run(startWorld,x.year-start).at(-1);
-  if(x.snapshot&&(w.sim10||!!w.fund11!==(x.v===11)||!valid11(w)||!check||!check(w)||w.year!==x.year))throw Error('World');
+  const startWorld=x.v>=11?world11(x.v===12&&[2,3].includes(x.revision)?baseLevels12(x.portfolio):x.portfolio):initial();
+  if(x.v>=11)startWorld.fund11.tesla=config10(x.tesla);
+  let w=x.snapshot||run(startWorld,x.year-start).at(-1);
+  if(x.snapshot&&(w.sim10||Object.hasOwn(w,'models12')||Object.hasOwn(w,'economy12')||!!w.fund11!==(x.v>=11)||!valid11(w)||!check||!check(w)||w.year!==x.year))throw Error('World');
+  if(x.v===12){
+   if(![undefined,1,2,3].includes(x.revision))throw Error('Unsupported model revision');
+   w=scenario12(w,x.models12,x.revision||1);
+   if(!x.revision||x.revision===1)w.legacy12=true;else if(!x.snapshot)w.fund11.levels=levels12(x.portfolio)
+  }
   w.p=x.p;w.seed=x.seed;
   const plans=x.plans.map(p=>p===null?null:plan8({...p,name:'Match plan',reason:''}));
   const business=x.v>=10?config10(x.business):null;
@@ -666,7 +992,7 @@ const Engine = (() => {
  function duel(w,ids,plans,preset='live',quiet=false,business=null){
   if(w.year>=end)throw Error('Five-year horizon reached');
   if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>w.companies.some(c=>c.id===id&&!c.dead&&c.rev>0)))throw Error('Select two active companies');
-  const copy=structuredClone(w);
+  const copy=structuredClone(opening12(w));
   if(Object.hasOwn(events8,preset))copy.shock={...events8[preset]};
   else if(preset!=='live'){
    if(!Object.hasOwn(presets,preset))throw Error('Unknown scenario');
@@ -688,6 +1014,7 @@ const Engine = (() => {
 
 
  function step(w,cut=null,board=null,quiet=false){
+  w=opening12(w);
   if(!Number.isInteger(w.year)||w.year<start||w.year>=end)throw Error('Five-year horizon reached');
   const book=contracts(w),cancel=cut?book.rows.find(r=>r.buyer===cut.buyer&&r.seller===cut.seller&&r.product===cut.product):null;
 
@@ -697,6 +1024,7 @@ const Engine = (() => {
   const mode=w.sim10||(w.fund11?{config:w.fund11.tesla,age:w.year-start,prior:w.fund11.ops}:null);
   const op=mode?operations10({...w,sim10:mode},x,old):null;
   const funds=w.fund11?settle11(w,x,old,op):null;
+  const economy=w.models12?economy12(w,x,old,op):null;
   const entrants=live.map(c=>{
    const launch=c.launch8,liveAge=launch?year-launch.start:-1;
    const spend=liveAge===0?launch.cost:0;
@@ -729,7 +1057,7 @@ const Engine = (() => {
     ...(project&&age>=project.lag?{'项目增长':project.uplift}:{}),
     '客户订单变化':clamp(change(0),-3,3),
     ...(cancel?.seller===c.id?{'订单取消':-100*cancel.amount/c.rev}:{}),
-    [c.lag?'历史营收校准':'行业需求']:demand(c,latest,year-start-1),
+    [c.lag?'历史营收校准':'行业需求']:c.filing12&&w.year===start?filings12.signals[c.filing12].growth:demand(c,latest,year-start-1),
     '市场饱和':-Math.max(0,Math.log2(c.rev/c.base))*2.2,
     '经济周期':x.macro*.65,
     '购买力变化':consumer*((x.buy/w.buy-1)*58+.085*(x.buy-100)),
@@ -745,6 +1073,21 @@ const Engine = (() => {
     '合作收益':ally?1.8:0,
     '执行波动':quiet?0:noise(w,c.id)*(c.rev<20?6:3.5)+noise(w,'market'+g)*2.2
    };
+   const segment=economy?.firms[c.id];
+   if(segment){
+    // Replace the covered fraction of generic operating drivers, not a
+    // second application of full segment sales on top of historic growth.
+    const covered=revised12(w)?segment.share/100:unit(segment.previousM/(100*c.rev));
+    // Explicit lines already price AI adoption. Only uncovered business
+    // receives the generic AI monetization term.
+    if(revised12(w))parts['Agent 商业化']*=1-covered;
+    for(const key of ['行业需求','历史营收校准','供应链订单','降价与销量','席位流失','购买力变化','客户订单变化','绕过应用与自建']){
+     if(key in parts)parts[key]*=1-covered
+    }
+    parts['业务线经营']=clamp((segment.salesM-segment.previousM)/c.rev,-100*covered,120);
+    parts['上游采购']=clamp(segment.supplyDeltaM/c.rev,-10,10);
+    parts['家庭消费']=clamp(segment.consumerDeltaM/c.rev,-5,5)
+   }
    let rate=sum(Object.values(parts));if(rate< -80){parts['合同保底']=-80-rate;rate=-80}
    const basic=c.rev*(1+rate/100);
    // Generalized customer cost includes price, task failure, integration and compliance.
@@ -763,7 +1106,7 @@ const Engine = (() => {
   });
   for(const list of Object.values(groups)){
    const budget=sum(list,q=>q.basic);
-   if(op&&mode.age<2)renew10(list,w,op);else distributeBudget(list);
+   if(op&&(w.models12||mode.age<2))renew10(list,w,op);else distributeBudget(list);
    for(let q of list){
     const c=q.candidate,prev=old.get(c.id),gain=q.gain;
     c.rev=migrate(q);
@@ -772,6 +1115,11 @@ const Engine = (() => {
     c.rate=(c.rev/prev.rev-1)*100;c.parts['客户预算迁移']=gain/prev.rev*100;
     c.share=100*c.rev/budget;
     c.margin=clamp(c.procurement+.5*prev.margin+.5*q.marginBase+q.productivity*55-q.discount*64+.36*Math.min(8,c.rate)-q.investment-(x.strike?2:0)-(c.group==='model'?2:0),-55,46);
+    const f=economy?.firms[c.id];
+    if(f?.salesM){
+     const weight=Math.min(f.share/100,f.salesM/(100*c.rev));
+     c.margin=clamp(c.margin*(1-weight)+weight*(100*f.profitM/f.salesM-q.investment),-55,46)
+    }
     if(op&&c.id==='TSLA'){
      const net=(op.operating-(mode.prior?.operating||0))/100;
      c.margin=clamp((c.margin*(c.rev-delta)+100*net)/c.rev,-55,46)
@@ -785,8 +1133,8 @@ const Engine = (() => {
   const transactions=deals(w,year,groups,events,reg,old);
   const companies=rank([...entrants,...w.companies.filter(c=>c.dead).map(c=>({...c,prev:c.rank,rate:0,parts:{}}))]);
   for(let c of entrants)if(c.lag&&!c.dead)c.lag=[c.rev,c.lag[0],c.lag[1]];
-  const fund11=funds?{levels:{...w.fund11.levels},ledger:funds.ledger,tesla:mode.config,ops:{subs:op.subs,permits:op.permits,fleet:op.fleet,annual:op.annual,operating:op.operating}}:null;
-  return {...(fund11?{fund11}:{}),...(w.sim10?{sim10:{age:w.sim10.age+1,config:w.sim10.config,prior:op}}:{}),...(w.office6?{office6:w.office6}:{}),edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
+  const fund11=funds?{levels:{...w.fund11.levels},ledger:funds.ledger,tesla:mode.config,ops:{...(op.market?{market:op.market}:{}),subs:op.subs,permits:op.permits,fleet:op.fleet,annual:op.annual,operating:op.operating}}:null;
+  return {...(w.legacy12?{legacy12:true}:{}),...(economy?{revision12:w.revision12,models12:w.models12,economy12:economy}:{}),...(fund11?{fund11}:{}),...(w.sim10?{sim10:{age:w.sim10.age+1,config:w.sim10.config,prior:op}}:{}),...(w.office6?{office6:w.office6}:{}),edition:w.edition,year,...x,events,transactions,companies,p:{...p},seed:w.seed,applied:{...w.p},appliedSeed:w.seed,appliedShock:w.shock||null}
  }
 
 
@@ -837,8 +1185,8 @@ const Engine = (() => {
   }
   return tx
  }
- function run(w,n){if(!Number.isInteger(n)||n<0||n>5||w.year+n>end)throw Error('Five-year horizon exceeded');let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
- return {valid11,products11,world11,levels11,config10,options10,defaults10,explain9,challenge9,read9,events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
+ function run(w,n){w=opening12(w);if(!Number.isInteger(n)||n<0||n>5||w.year+n>end)throw Error('Five-year horizon exceeded');let arr=[w];for(let i=0;i<n;i++)arr.push(step(arr.at(-1)));return arr}
+ return {filings12,opening12,comparedTraits12,neutral12,projects12,levels12,rollout12,anchor12,trend12,scenario12,validate12,rides12,template12,drivers12,bounds12,valid11,products11,world11,levels11,config10,options10,defaults10,explain9,challenge9,read9,events8,duel,ideas8,plan8,agenda,govern,research6,contracts,rivals,facts,fx,fit,latest,bWhite,bBlue,backtest,predictAt,metrics,calibrated,market,initial,company,rank,step,run,foundation,settings,traits,params,presets,paths,strategies,seeds,start,end,sectors,enrich,ndx,labs,builders}
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 

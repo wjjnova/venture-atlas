@@ -1,0 +1,282 @@
+{
+  "checkpoints": [
+    {
+      "size": 50,
+      "median": -0.7532,
+      "frequency": 0,
+      "stable": false
+    },
+    {
+      "size": 100,
+      "median": -0.7508,
+      "frequency": 0,
+      "stable": true
+    },
+    {
+      "size": 200,
+      "median": -0.7416,
+      "frequency": 0,
+      "stable": true
+    }
+  ],
+  "version": 12,
+  "revision": 3,
+  "seedRange": [
+    1,
+    200
+  ],
+  "applications": [
+    2,
+    1
+  ],
+  "preset": "live",
+  "plans": [],
+  "exits": 0,
+  "gapA": {
+    "p10": -11.2497,
+    "median": 2.4633,
+    "p90": 13.3699,
+    "positive": 119
+  },
+  "gapB": {
+    "p10": -12.0031,
+    "median": 1.7142,
+    "p90": 12.6698,
+    "positive": 115
+  },
+  "reversalCount": 4,
+  "changePP": {
+    "p10": -0.7932,
+    "median": -0.7416,
+    "p90": -0.6467,
+    "positive": 0
+  },
+  "teslaChangePP": {
+    "p10": -0.6451,
+    "median": -0.601,
+    "p90": -0.5232,
+    "positive": 0
+  },
+  "uberChangePP": {
+    "p10": 0.1223,
+    "median": 0.1414,
+    "p90": 0.1533,
+    "positive": 199
+  },
+  "seed42": [
+    {
+      "growth": [
+        76.6389088743748,
+        79.7526909658129
+      ],
+      "gap": -3.1137820914380967,
+      "exit": false,
+      "faresM": 1216.1772108048672
+    },
+    {
+      "growth": [
+        76.02208220480789,
+        79.90088896188243
+      ],
+      "gap": -3.8788067570745426,
+      "exit": false,
+      "faresM": 601.5915450851245
+    }
+  ],
+  "lineStress": {
+    "AAPL": {
+      "driver": "devices",
+      "growthShockPP": -10,
+      "revenueChangeM": -162938.035,
+      "supplier": "TSM",
+      "supplierChangeM": -645.483
+    },
+    "AMD": {
+      "driver": "accelerators",
+      "growthShockPP": -10,
+      "revenueChangeM": -13439.719,
+      "supplier": "TSM",
+      "supplierChangeM": -47.524
+    },
+    "AMZN": {
+      "driver": "cloud",
+      "growthShockPP": -10,
+      "revenueChangeM": -25697.022,
+      "supplier": "NVDA",
+      "supplierChangeM": -116.093
+    },
+    "ANT": {
+      "driver": "tokens",
+      "growthShockPP": -10,
+      "revenueChangeM": -3548.73,
+      "supplier": "AMZN",
+      "supplierChangeM": -2048.228
+    },
+    "ASML": {
+      "driver": "tools",
+      "growthShockPP": -10,
+      "revenueChangeM": -13266.511,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "F": {
+      "driver": "fleet",
+      "growthShockPP": -10,
+      "revenueChangeM": -74166.178,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "GOOGL": {
+      "driver": "ads",
+      "growthShockPP": -10,
+      "revenueChangeM": -129453.984,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "META": {
+      "driver": "ads",
+      "growthShockPP": -10,
+      "revenueChangeM": -113699.235,
+      "supplier": "NVDA",
+      "supplierChangeM": -3266.084
+    },
+    "NVDA": {
+      "driver": "accelerators",
+      "growthShockPP": -10,
+      "revenueChangeM": -74643.703,
+      "supplier": "TSM",
+      "supplierChangeM": -135.612
+    },
+    "OAI": {
+      "driver": "tokens",
+      "growthShockPP": -10,
+      "revenueChangeM": -4696.322,
+      "supplier": "ms",
+      "supplierChangeM": -2910.108
+    },
+    "PATH": {
+      "driver": "seats",
+      "growthShockPP": -10,
+      "revenueChangeM": -428.206,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "RKLB": {
+      "driver": "devices",
+      "growthShockPP": -10,
+      "revenueChangeM": -280.847,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "SHOP": {
+      "driver": "commerce",
+      "growthShockPP": -10,
+      "revenueChangeM": -4722.744,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "SPCX": {
+      "driver": "subscriptions",
+      "growthShockPP": -10,
+      "revenueChangeM": -7898.468,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "TSLA": {
+      "driver": "fleet",
+      "growthShockPP": -10,
+      "revenueChangeM": -30244.747,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "TSM": {
+      "driver": "wafers",
+      "growthShockPP": -10,
+      "revenueChangeM": -66625.383,
+      "supplier": "ASML",
+      "supplierChangeM": -1499.031
+    },
+    "UBER": {
+      "driver": "mobility",
+      "growthShockPP": -10,
+      "revenueChangeM": -15414.282,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "ad": {
+      "driver": "seats",
+      "growthShockPP": -10,
+      "revenueChangeM": -6707.972,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "ms": {
+      "driver": "cloud",
+      "growthShockPP": -10,
+      "revenueChangeM": -27539.793,
+      "supplier": "NVDA",
+      "supplierChangeM": -99.22
+    },
+    "now": {
+      "driver": "seats",
+      "growthShockPP": -10,
+      "revenueChangeM": -4371.866,
+      "supplier": null,
+      "supplierChangeM": null
+    },
+    "sf": {
+      "driver": "seats",
+      "growthShockPP": -10,
+      "revenueChangeM": -16122.733,
+      "supplier": null,
+      "supplierChangeM": null
+    }
+  },
+  "historyScope": "V11 historical revenue models only. No validation of V12 business lines or adoption.",
+  "historicalMedianAPE": [
+    {
+      "years": 1,
+      "n": 873,
+      "flat": 11.321197886083379,
+      "solo": 6.931005252972722,
+      "model": 6.953591399565018
+    },
+    {
+      "years": 3,
+      "n": 728,
+      "flat": 27.406392914825396,
+      "solo": 18.142619646046793,
+      "model": 18.11045421702876
+    },
+    {
+      "years": 5,
+      "n": 475,
+      "flat": 39.63397978694346,
+      "solo": 21.971575387879593,
+      "model": 23.5851223874322
+    }
+  ],
+  "neutralSegmentCheck": [
+    {
+      "years": 1,
+      "n": 119,
+      "solo": 7.451694080769555,
+      "unanchored": 10.27111374921943,
+      "anchored": 6.123214050503689
+    },
+    {
+      "years": 3,
+      "n": 98,
+      "solo": 19.01830456342246,
+      "unanchored": 28.221439246778036,
+      "anchored": 18.70699566268792
+    },
+    {
+      "years": 5,
+      "n": 63,
+      "solo": 30.549426916734735,
+      "unanchored": 48.21663943229908,
+      "anchored": 31.481887845990496
+    }
+  ]
+}
